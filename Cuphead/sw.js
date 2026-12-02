@@ -1,9 +1,11 @@
-const CACHE = 'letunov-town-v9';
+const CACHE = 'letunov-town-v10';
 const FILES = [
   './',
   './index.html',
   './styles.css',
   './game.js',
+  './pvz.html',
+  './pvz.js',
   './letunov.jpg',
   './manifest.webmanifest',
   './icon.svg',
