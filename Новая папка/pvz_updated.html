@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#140c10">
+  <title>Огород Летунова — зомби-оборона</title>
+  <meta name="description" content="Мини-игра в духе «Растений против зомби» с героями городка Летунова: ставь защитников на грядки и не пусти зомби к школе.">
+  <style>
+    :root {
+      --ink: #261419;
+      --paper: #e8d0a4;
+      --cream: #f3e3bd;
+      --gold: #d3a04a;
+      --gold-bright: #f0c877;
+      --red: #ad3628;
+      --red-deep: #6d1c27;
+      --teal: #2b625c;
+      --font-display: 'Rockwell', 'Bookman Old Style', Georgia, 'Times New Roman', serif;
+      --font-body: Georgia, 'Times New Roman', serif;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      height: 100%;
+      overflow: hidden;
+      background: #0a0608;
+      color: var(--cream);
+      font-family: var(--font-body);
+      -webkit-tap-highlight-color: transparent;
+    }
+    #wrap {
+      position: fixed;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      background:
+        radial-gradient(circle at 50% 40%, #2a1218 0%, #0a0608 72%);
+    }
+    #stage {
+      position: relative;
+      width: min(100vw, calc(100vh * 16 / 9));
+      aspect-ratio: 16 / 9;
+      box-shadow: 0 30px 90px rgba(0, 0, 0, 0.72);
+      background: #140c10;
+      overflow: hidden;
+      user-select: none;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: default;
+    }
+    .overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      background:
+        radial-gradient(circle at 50% 42%, rgba(26, 12, 16, 0.42), rgba(8, 4, 6, 0.82) 74%),
+        repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.015) 0 1px, transparent 1px 3px);
+      z-index: 5;
+      animation: fade-in 0.25s ease both;
+    }
+    .overlay.hidden { display: none; }
+    @keyframes fade-in {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    .panel {
+      position: relative;
+      width: min(760px, 94%);
+      max-height: calc(100% - 6px);
+      overflow: auto;
+      overscroll-behavior: contain;
+      padding: clamp(22px, 3.4vw, 40px) clamp(22px, 4.6vw, 54px);
+      border: 3px solid var(--ink);
+      border-radius: 3px;
+      text-align: center;
+      color: var(--ink);
+      background-color: var(--paper);
+      background-image:
+        radial-gradient(circle at 18% 4%, rgba(255, 252, 240, 0.7), transparent 44%),
+        radial-gradient(circle at 86% 96%, rgba(122, 66, 30, 0.24), transparent 48%),
+        repeating-linear-gradient(4deg, rgba(98, 60, 24, 0.032) 0 1px, transparent 1px 4px),
+        repeating-linear-gradient(94deg, rgba(98, 60, 24, 0.028) 0 1px, transparent 1px 5px);
+      box-shadow:
+        inset 0 0 46px rgba(134, 82, 32, 0.18),
+        inset 0 0 0 1px rgba(255, 248, 226, 0.7),
+        0 0 0 7px var(--red-deep),
+        0 0 0 10px var(--ink),
+        0 26px 60px rgba(0, 0, 0, 0.6);
+      animation: panel-in 0.32s cubic-bezier(0.2, 0.9, 0.25, 1.12) both;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(109, 28, 39, 0.55) transparent;
+    }
+    .panel::-webkit-scrollbar { width: 7px; }
+    .panel::-webkit-scrollbar-thumb { background: rgba(109, 28, 39, 0.5); border-radius: 8px; }
+    .panel::before {
+      content: '';
+      position: absolute;
+      inset: 10px;
+      border: 1px dashed rgba(84, 45, 28, 0.38);
+      pointer-events: none;
+    }
+    @keyframes panel-in {
+      from { opacity: 0; transform: translateY(14px) scale(0.975) rotate(-0.6deg); }
+      to { opacity: 1; transform: none; }
+    }
+    .kicker {
+      font-family: Verdana, Geneva, sans-serif;
+      font-size: clamp(9px, 1.05vw, 12px);
+      font-weight: 700;
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+      color: #7a3a2c;
+    }
+    h1, h2 {
+      margin: 6px 0 0;
+      font-family: var(--font-display);
+      font-weight: 900;
+      line-height: 0.92;
+      letter-spacing: 0.02em;
+      color: #2b161b;
+      text-transform: uppercase;
+      text-shadow: 0 2px 0 rgba(255, 240, 205, 0.55);
+    }
+    h1 { font-size: clamp(34px, 6.4vw, 72px); }
+    h2 { font-size: clamp(28px, 4.6vw, 54px); }
+    .subtitle {
+      margin: 10px 0 0;
+      font-family: Verdana, Geneva, sans-serif;
+      font-size: clamp(9px, 1.1vw, 12px);
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: #8f3b2c;
+    }
+    .rule {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 14px auto 12px;
+      width: min(360px, 80%);
+      color: #8c5a32;
+    }
+    .rule::before, .rule::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(84, 45, 28, 0.55), transparent);
+    }
+    .rule span { font-size: 13px; }
+    .copy {
+      margin: 0 auto 12px;
+      max-width: 590px;
+      font-size: clamp(12px, 1.35vw, 15px);
+      line-height: 1.45;
+      color: #43261f;
+    }
+    .howto {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin: 14px 0;
+      text-align: left;
+    }
+    .howto div {
+      padding: 9px 12px;
+      border: 1px solid rgba(84, 45, 28, 0.32);
+      border-radius: 3px;
+      background: rgba(255, 249, 233, 0.34);
+      font-size: clamp(10px, 1.15vw, 12px);
+      line-height: 1.35;
+      color: #4a2a22;
+    }
+    .howto b {
+      display: block;
+      margin-bottom: 3px;
+      font-family: Verdana, Geneva, sans-serif;
+      font-size: 9px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #8c3a28;
+    }
+    .cast {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px;
+      margin: 12px 0 16px;
+    }
+    .cast span {
+      padding: 4px 9px;
+      border: 1px solid rgba(84, 45, 28, 0.38);
+      border-radius: 999px;
+      font-family: Verdana, Geneva, sans-serif;
+      font-size: clamp(8px, 0.95vw, 10px);
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: #5a3025;
+      background: rgba(255, 249, 233, 0.4);
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 46px;
+      padding: 12px 28px;
+      border: 2px solid var(--ink);
+      border-radius: 3px;
+      font-family: var(--font-display);
+      font-size: clamp(14px, 1.5vw, 19px);
+      font-weight: 700;
+      line-height: 1.1;
+      letter-spacing: 0.13em;
+      text-transform: uppercase;
+      text-decoration: none;
+      cursor: pointer;
+      transition: transform 0.09s ease, filter 0.09s ease, box-shadow 0.09s ease;
+    }
+    .btn-primary {
+      color: #f9e9c7;
+      background:
+        radial-gradient(circle at 30% 0%, rgba(255, 255, 255, 0.18), transparent 52%),
+        linear-gradient(180deg, #b84330, #8c2629 58%, #711d26);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 236, 197, 0.28),
+        0 5px 0 var(--red-deep),
+        0 12px 22px rgba(49, 13, 18, 0.28);
+      text-shadow: 0 1px 0 rgba(45, 12, 16, 0.55);
+    }
+    .btn-secondary {
+      color: #f9e9c7;
+      background: linear-gradient(180deg, #3c6e66, #285750);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.18),
+        0 5px 0 #17352f,
+        0 12px 22px rgba(20, 40, 36, 0.24);
+    }
+    .btn-ghost {
+      min-height: 38px;
+      padding: 9px 18px;
+      font-size: clamp(11px, 1.2vw, 14px);
+      color: #4b2a22;
+      background: rgba(255, 249, 233, 0.3);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.55),
+        0 4px 0 rgba(96, 58, 38, 0.35);
+    }
+    .btn:hover { filter: brightness(1.07); transform: translateY(-1px); }
+    .btn:active { transform: translateY(4px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 1px 0 var(--red-deep); }
+    .btn:focus-visible { outline: 3px solid var(--gold-bright); outline-offset: 3px; }
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 14px;
+    }
+    .footnote {
+      margin: 12px 0 0;
+      font-family: Verdana, Geneva, sans-serif;
+      font-size: clamp(8px, 0.95vw, 10px);
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: rgba(74, 42, 34, 0.62);
+    }
+    .stats {
+      display: flex;
+      justify-content: center;
+      gap: clamp(18px, 4vw, 54px);
+      margin: 18px 0 4px;
+      padding: 10px 0;
+      border-top: 1px solid rgba(84, 45, 28, 0.25);
+      border-bottom: 1px solid rgba(84, 45, 28, 0.25);
+    }
+    .stats div { display: grid; gap: 3px; }
+    .stats span:first-child {
+      font-family: Verdana, Geneva, sans-serif;
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #8a5640;
+    }
+    .stats span:last-child {
+      font-family: var(--font-display);
+      font-size: clamp(22px, 2.6vw, 32px);
+      font-weight: 900;
+      color: #3a1d20;
+    }
+    .back-link {
+      display: inline-block;
+      margin-top: 12px;
+      font-family: Verdana, Geneva, sans-serif;
+      font-size: clamp(9px, 1vw, 11px);
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #6d3a2b;
+      text-decoration: none;
+      border-bottom: 1px dashed rgba(109, 58, 43, 0.45);
+      padding-bottom: 2px;
+    }
+    .back-link:hover { color: #9b3a2a; }
+    [hidden] { display: none !important; }
+
+    /* ---------- карта кампании ---------- */
+    #mapHud {
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+      pointer-events: none;
+    }
+    .map-title {
+      position: absolute;
+      top: 16px;
+      left: 18px;
+      display: grid;
+      gap: 2px;
+      padding: 10px 16px 9px;
+      border: 2px solid var(--ink);
+      border-radius: 3px;
+      color: var(--cream);
+      background: linear-gradient(180deg, rgba(59, 32, 36, 0.96), rgba(23, 13, 16, 0.96));
+      box-shadow: 0 5px 0 var(--red-deep), 0 12px 26px rgba(0, 0, 0, 0.4);
+    }
+    .map-title b {
+      font-family: var(--font-display);
+      font-size: clamp(17px, 2.1vw, 26px);
+      letter-spacing: 0.08em;
+      line-height: 0.95;
+    }
+    .map-title span {
+      font-family: Verdana, Geneva, sans-serif;
+      font-size: clamp(8px, 0.9vw, 10px);
+      font-weight: 700;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--gold-bright);
+    }
+    .map-progress {
+      position: absolute;
+      top: 18px;
+      right: 18px;
+      max-width: 420px;
+      padding: 9px 14px;
+      border: 1px solid rgba(211, 160, 74, 0.55);
+      border-radius: 3px;
+      font-family: Verdana, Geneva, sans-serif;
+      font-size: clamp(8px, 0.95vw, 11px);
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      line-height: 1.55;
+      text-transform: uppercase;
+      text-align: right;
+      color: var(--cream);
+      background: rgba(23, 13, 16, 0.82);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+    }
+    .map-progress b { color: var(--gold-bright); }
+    .map-back-link {
+      position: absolute;
+      left: 18px;
+      bottom: 16px;
+      pointer-events: auto;
+      padding: 8px 12px;
+      border: 1px solid rgba(211, 160, 74, 0.46);
+      border-radius: 3px;
+      font-family: Verdana, Geneva, sans-serif;
+      font-size: clamp(8px, 0.95vw, 11px);
+      font-weight: 700;
+      letter-spacing: 0.13em;
+      text-transform: uppercase;
+      text-decoration: none;
+      color: var(--cream);
+      background: rgba(23, 13, 16, 0.8);
+    }
+    .map-back-link:hover { color: var(--gold-bright); }
+    .map-hint {
+      position: absolute;
+      left: 50%;
+      bottom: 20px;
+      transform: translateX(-50%);
+      font-family: Verdana, Geneva, sans-serif;
+      font-size: clamp(8px, 0.95vw, 10px);
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: rgba(243, 227, 189, 0.66);
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
+      white-space: nowrap;
+    }
+    .map-endless {
+      position: absolute;
+      right: 18px;
+      bottom: 14px;
+      pointer-events: auto;
+      min-height: 40px;
+      padding: 9px 16px;
+      font-size: clamp(10px, 1.15vw, 13px);
+    }
+
+    /* ---------- выбор уровня ---------- */
+    .level-panel { width: min(820px, 96%); }
+    .level-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 8px;
+      margin: 14px 0 10px;
+    }
+    .level-node {
+      position: relative;
+      display: grid;
+      place-items: center;
+      gap: 1px;
+      min-height: 70px;
+      padding: 8px 4px;
+      border: 2px solid rgba(84, 45, 28, 0.5);
+      border-radius: 4px;
+      font-family: var(--font-display);
+      font-size: clamp(20px, 2.6vw, 30px);
+      font-weight: 900;
+      color: #4a2a22;
+      background:
+        radial-gradient(circle at 30% 0%, rgba(255, 255, 255, 0.5), transparent 55%),
+        rgba(255, 249, 233, 0.45);
+      box-shadow: 0 4px 0 rgba(96, 58, 38, 0.28);
+      cursor: pointer;
+      transition: transform 0.08s ease, filter 0.08s ease;
+    }
+    .level-node:hover { filter: brightness(1.08); transform: translateY(-1px); }
+    .level-node .level-mark {
+      font-family: Verdana, Geneva, sans-serif;
+      font-size: 8px;
+      letter-spacing: 0.12em;
+      color: #8a5640;
+    }
+    .level-node.is-done {
+      color: #f9e9c7;
+      border-color: var(--ink);
+      background: linear-gradient(180deg, #3c6e66, #285750);
+      box-shadow: 0 4px 0 #17352f;
+    }
+    .level-node.is-done .level-mark { color: rgba(249, 233, 199, 0.75); }
+    .level-node.is-selected {
+      outline: 3px solid var(--gold-bright);
+      outline-offset: 2px;
+      transform: translateY(-2px);
+    }
+    .level-node.is-locked {
+      cursor: not-allowed;
+      color: rgba(74, 42, 34, 0.42);
+      background: rgba(126, 106, 86, 0.22);
+      box-shadow: none;
+      filter: grayscale(0.6);
+    }
+    .level-node.is-boss::after {
+      content: '★';
+      position: absolute;
+      top: 4px;
+      right: 6px;
+      font-size: 11px;
+      color: #a5332c;
+    }
+    .level-info {
+      margin: 0 auto 10px;
+      max-width: 620px;
+      padding: 10px 14px;
+      border: 1px dashed rgba(84, 45, 28, 0.38);
+      border-radius: 3px;
+      font-size: clamp(11px, 1.2vw, 13px);
+      line-height: 1.45;
+      color: #43261f;
+      background: rgba(255, 249, 233, 0.34);
+    }
+    .level-info b {
+      font-family: Verdana, Geneva, sans-serif;
+      font-size: 9px;
+      letter-spacing: 0.13em;
+      text-transform: uppercase;
+      color: #8c3a28;
+      display: block;
+      margin-bottom: 2px;
+    }
+    .level-reward {
+      margin: 0 auto 6px;
+      max-width: 620px;
+      font-family: Verdana, Geneva, sans-serif;
+      font-size: clamp(9px, 1vw, 11px);
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      line-height: 1.5;
+      color: #8c3a28;
+    }
+    .result-reward {
+      margin: 4px auto 0;
+      max-width: 560px;
+      padding: 9px 14px;
+      border: 1px dashed rgba(84, 45, 28, 0.4);
+      border-radius: 3px;
+      font-family: Verdana, Geneva, sans-serif;
+      font-size: clamp(10px, 1.1vw, 12px);
+      font-weight: 700;
+      line-height: 1.5;
+      color: #6d2a22;
+      background: rgba(255, 249, 233, 0.45);
+    }
+
+    .roster-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin:14px 0; }
+    .roster-choice { min-height:58px; padding:8px; border:2px solid rgba(84,45,28,.45); border-radius:4px; color:#43261f; background:rgba(255,249,233,.5); cursor:pointer; display:grid; gap:4px; }
+    .roster-choice strong { font-family:var(--font-display); font-size:15px; }
+    .roster-choice span { font:700 9px Verdana,sans-serif; }
+    .roster-choice.is-picked { border-color:#2b625c; background:rgba(60,110,102,.22); box-shadow:inset 0 0 0 1px #2b625c; }
+    .roster-choice.is-locked { opacity:.4; cursor:not-allowed; }
+    #rosterStartButton:disabled { opacity:.45; cursor:not-allowed; }
+    @media(max-width:700px){ .roster-grid{grid-template-columns:repeat(2,minmax(0,1fr));} }
+
+    @media (max-width: 700px) {
+      .howto { grid-template-columns: 1fr; }
+      .panel { padding: 20px 18px; }
+      .cast { display: none; }
+      .stats { gap: 18px; }
+      .level-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .map-progress { max-width: 200px; font-size: 7px; }
+      .map-hint { display: none; }
+      .map-title { padding: 7px 10px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="wrap">
+    <div id="stage">
+      <canvas id="game" width="1280" height="720" aria-label="Огород Летунова: зомби-оборона"></canvas>
+
+      <div id="mapHud" hidden>
+        <div class="map-title">
+          <b>ОГОРОД ЛЕТУНОВА</b>
+          <span>Кампания · звезда зомби</span>
+        </div>
+        <div id="mapProgress" class="map-progress">Герои: Летунов и Никита<br>Школа: 0 / 10</div>
+        <a class="map-back-link" href="index.html">← в городок</a>
+        <button id="endlessButton" class="btn btn-secondary map-endless" type="button" hidden>∞ БЕСКОНЕЧНЫЙ РЕЖИМ</button>
+        <div class="map-hint">WASD / клик — идти · E — войти · 1–9 / 0 — карты в бою</div>
+      </div>
+
+      <div id="startScreen" class="overlay">
+        <section class="panel">
+          <div class="kicker">Кампания · городок Летунова</div>
+          <h1>ОГОРОД<br>ЛЕТУНОВА</h1>
+          <p class="subtitle">Звезда зомби · растения против зомби по-летуновски</p>
+          <div class="rule" aria-hidden="true"><span>✦</span></div>
+          <p class="copy">Над городком упала звезда из старого циркового реквизита. Её пыль превратила жителей в зомби-двойников, и теперь они идут к школе за вечным звонком. Начни с <strong>Никиты</strong>, открывай героев по локациям и пройди школу, цирк, скейт-парк и лес.</p>
+          <div class="howto">
+            <div><b>1 · Карта</b>Веди Летунова по городку, заходи в локации и выбирай уровни. Каждая локация добавляет новых врагов и награды.</div>
+            <div><b>2 · Оборона</b>Собирай звёзды, ставь Летунова-генератора и защитников. Летунов даёт звёзды редко, но цирк ускорит его.</div>
+            <div><b>3 · Открытия</b>Школа откроет Дениса, мину и Татьяну; после школьного босса появится Летунов. Цирк откроет Ксюшу после своего босса.</div>
+          </div>
+          <div class="cast">
+            <span>НИКИТА</span><span>ЛЕТУНОВ · ПОСЛЕ БОССА</span><span>+ ДЕНИС</span><span>+ ЕЛЕНА</span><span>+ СТЕПА</span><span>+ ЕГОР</span>
+          </div>
+          <div class="btn-row">
+            <button id="startButton" class="btn btn-primary" type="button">НАЧАТЬ ПОХОД</button>
+          </div>
+          <p class="footnote">WASD / клик — идти · E — войти · 1–9 / 0 — карты · ПРОБЕЛ — пауза</p>
+          <a class="back-link" href="index.html">← вернуться в городок</a>
+        </section>
+      </div>
+
+      <div id="levelScreen" class="overlay hidden">
+        <section class="panel level-panel">
+          <div id="levelKicker" class="kicker">Локация кампании</div>
+          <h2 id="levelLocationTitle">ШКОЛА</h2>
+          <p id="levelLocationCopy" class="copy"></p>
+          <div id="levelGrid" class="level-grid" role="group" aria-label="Выбор уровня"></div>
+          <div id="levelSelectionInfo" class="level-info"><b>Уровень 1</b>...</div>
+          <p id="levelReward" class="level-reward"></p>
+          <div class="btn-row">
+            <button id="playLevelButton" class="btn btn-primary" type="button">ИГРАТЬ</button>
+            <button id="levelBackButton" class="btn btn-secondary" type="button">НА КАРТУ</button>
+          </div>
+          <p class="footnote">Пройденные уровни можно переигрывать · награды выдаются один раз</p>
+        </section>
+      </div>
+
+
+      <div id="rosterScreen" class="overlay hidden">
+        <section class="panel level-panel">
+          <div class="kicker">Подготовка к обороне</div>
+          <h2>СОБЕРИ ОТРЯД</h2>
+          <p class="copy">Выбери персонажей, которых можно будет использовать в бою. По умолчанию доступно 4 места; после открытия скейт-парка появится пятое.</p>
+          <div id="rosterGrid" class="roster-grid"></div>
+          <p id="rosterInfo" class="level-reward"></p>
+          <div class="btn-row"><button id="rosterStartButton" class="btn btn-primary" type="button">В БОЙ</button></div>
+        </section>
+      </div>
+
+      <div id="pauseScreen" class="overlay hidden">
+        <section class="panel">
+          <div class="kicker">Перемена</div>
+          <h2>ПАУЗА</h2>
+          <p class="copy">Зомби замерли между грядками. Можно перевести дух.</p>
+          <div class="btn-row">
+            <button id="resumeButton" class="btn btn-primary" type="button">ПРОДОЛЖИТЬ</button>
+            <button id="restartButton" class="btn btn-secondary" type="button">ЗАНОВО</button>
+            <button id="pauseMapButton" class="btn btn-secondary" type="button">НА КАРТУ</button>
+            <a class="btn btn-ghost" href="index.html">В ГОРОДОК</a>
+          </div>
+          <p class="footnote">Esc или ПРОБЕЛ — вернуться в бой · выход на карту сдаёт уровень</p>
+        </section>
+      </div>
+
+      <div id="resultScreen" class="overlay hidden">
+        <section class="panel">
+          <div id="resultKicker" class="kicker">Итог обороны</div>
+          <h2 id="resultTitle">ПОБЕДА!</h2>
+          <p id="resultCopy" class="copy">Школа выстояла. Звонок звенит на всю округу.</p>
+          <p id="resultReward" class="result-reward" hidden></p>
+          <div class="stats">
+            <div><span>Волн</span><span id="statWaves">0</span></div>
+            <div><span>Побеждено</span><span id="statKills">0</span></div>
+            <div><span>Время</span><span id="statTime">0:00</span></div>
+          </div>
+          <div class="btn-row">
+            <button id="retryButton" class="btn btn-primary" type="button">ЕЩЁ РАЗ</button>
+            <button id="nextLevelButton" class="btn btn-primary" type="button" hidden>ДАЛЬШЕ</button>
+            <button id="mapButton" class="btn btn-secondary" type="button">НА КАРТУ</button>
+            <a class="btn btn-ghost" href="index.html">В ГОРОДОК</a>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+  <script src="pvz_updated.js"></script>
+</body>
+</html>
