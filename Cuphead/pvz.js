@@ -53,6 +53,12 @@
   const playLevelButton = document.getElementById('playLevelButton');
   const levelBackButton = document.getElementById('levelBackButton');
   const resultReward = document.getElementById('resultReward');
+  const rosterScreen = document.getElementById('rosterScreen');
+  const rosterGrid = document.getElementById('rosterGrid');
+  const rosterInfo = document.getElementById('rosterInfo');
+  const rosterStartButton = document.getElementById('rosterStartButton');
+  let rosterSelection = [];
+  let rosterPending = false;
 
   // ---------- мелкие помощники ----------
 
@@ -287,6 +293,11 @@
     { id: 'belly', name: 'БРЮХО', role: 'ТАРАН', cost: 150, cd: 12, hp: 1050, color: '#b84330', hint: 'Редкий мощный удар пузом', unlock: { type: 'belly', id: 'belly', hint: 'Цирк · уровень 3', short: 'ЦИРК · 3' } },
     { id: 'stepa', name: 'СТЕПА', role: 'МОЛНИЯ', cost: 175, cd: 10, hp: 360, color: '#2b625c', hint: 'Рикошет молнии', unlock: { type: 'hero', id: 'stepa', hint: 'Скейт-парк · уровень 4', short: 'СКЕЙТ · 4' } },
     { id: 'egor', name: 'ЕГОР', role: 'КОКОС', cost: 200, cd: 12, hp: 340, color: '#3f6b3e', hint: 'Взрыв по площади', unlock: { type: 'hero', id: 'egor', hint: 'Лес · уровень 4', short: 'ЛЕС · 4' } },
+    { id: 'ksyusha', name: 'КСЮША', role: 'ВОЛОСЫ', cost: 200, cd: 8, hp: 420, color: '#a66f4c', hint: '50 урона каждые 0,5 с · радиус 3 клетки', unlock: { type: 'hero', id: 'ksyusha', hint: 'Цирк · после босса', short: 'ЦИРК · БОСС' } },
+    { id: 'mine', name: 'МИНА', role: 'КАРТОФЕЛЬ', cost: 75, cd: 20, hp: 1, color: '#a77b45', hint: 'Через 7 с картошка взрывается · 750 урона', unlock: { type: 'hero', id: 'mine', hint: 'Школа · уровень 3', short: 'ШКОЛА · 3' } },
+    { id: 'tatiana', name: 'ТАТЬЯНА', role: 'ПРЫЖОК', cost: 300, cd: 12, hp: 900, color: '#76534a', hint: '200 урона и отталкивание в зоне 3×3', unlock: { type: 'hero', id: 'tatiana', hint: 'Школа · после босса', short: 'ШКОЛА · БОСС' } },
+    { id: 'matvey', name: 'МАТВЕЙ', role: 'ЗОМБИ-ВОИН', cost: 200, cd: 18, hp: 420, color: '#68718d', hint: 'Каждые 20 с призывает зомби; 20% — рыцарь', unlock: { type: 'hero', id: 'matvey', hint: 'Тёмный замок · уровень 5', short: 'ЗАМОК · 5' } },
+    { id: 'coconutbomb', name: 'КОКОС-БОМБА', role: 'ВЗРЫВ 3×3', cost: 200, cd: 45, hp: 1, color: '#8b5a2b', hint: '1500 урона всем в зоне 3×3 · перезарядка 45 с', unlock: { type: 'hero', id: 'coconutbomb', hint: 'Лес · уровень 5', short: 'ЛЕС · 5' } },
   ];
   const PLANT_BY_ID = {};
   for (const p of PLANTS) PLANT_BY_ID[p.id] = p;
@@ -294,27 +305,38 @@
   // art — как рисовать, vehicle — транспорт, ability — дальняя атака,
   // ignorePlants — проходит сквозь растения (птицы и скейтеры).
   const ZOMBIES = {
-    student: { hp: 200, speed: 30, dmg: 45, scale: 0.94, art: 'nikita', name: 'ЗОМБИ-УЧЕНИК' },
-    teacher: { hp: 340, speed: 20, dmg: 50, scale: 1.0, art: 'elena', name: 'ЗОМБИ-УЧИТЕЛЬ', ability: 'chalk' },
-    bully: { hp: 620, speed: 16, dmg: 60, scale: 1.08, art: 'denis', name: 'ЗОМБИ-СТАРШЕКЛАССНИК' },
-    director: { hp: 2600, speed: 12, dmg: 110, scale: 1.32, art: 'denis', variant: 'director', name: 'ЗОМБИ-ДИРЕКТОР', boss: true, summonPool: ['student', 'teacher'] },
+    student: { hp: 500, speed: 18, dmg: 45, scale: 0.94, art: 'nikita', name: 'ЗОМБИ-УЧЕНИК' },
+    teacher: { hp: 750, speed: 12, dmg: 50, scale: 1.0, art: 'elena', name: 'ЗОМБИ-УЧИТЕЛЬ' },
+    bully: { hp: 1200, speed: 9, dmg: 60, scale: 1.08, art: 'denis', name: 'ЗОМБИ-СТАРШЕКЛАССНИК' },
+    ruler: { hp: 1400, speed: 7, dmg: 90, scale: 1.05, art: 'elena', variant: 'ruler', name: 'ЗОМБИ-УЧИТЕЛЬНИЦА' },
+    director: { hp: 5000, speed: 7, dmg: 110, scale: 1.32, art: 'denis', variant: 'director', name: 'ЗОМБИ-ДИРЕКТОР', boss: true, summonPool: ['student', 'teacher'] },
 
-    clown: { hp: 270, speed: 23, dmg: 50, scale: 1.0, art: 'clown', name: 'ЗОМБИ-КЛОУН', ability: 'pie' },
-    acrobat: { hp: 170, speed: 55, dmg: 40, scale: 0.9, art: 'clown', variant: 'acrobat', name: 'ЗОМБИ-АКРОБАТ', dodge: 0.18 },
-    strongman: { hp: 800, speed: 15, dmg: 70, scale: 1.22, art: 'denis', variant: 'strongman', name: 'ЗОМБИ-СИЛАЧ' },
-    ringmaster: { hp: 2800, speed: 12, dmg: 120, scale: 1.5, art: 'clown', variant: 'ringmaster', name: 'КЛОУН-ШОУМЕН', boss: true, summonPool: ['clown', 'acrobat'] },
+    clown: { hp: 500, speed: 13, dmg: 50, scale: 1.0, art: 'clown', name: 'ЗОМБИ-КЛОУН' },
+    acrobat: { hp: 300, speed: 30, dmg: 40, scale: 0.9, art: 'clown', variant: 'acrobat', name: 'ЗОМБИ-АКРОБАТ', dodge: 0.18 },
+    strongman: { hp: 1500, speed: 9, dmg: 70, scale: 1.22, art: 'denis', variant: 'strongman', name: 'ЗОМБИ-СИЛАЧ' },
+    jester: { hp: 680, speed: 14, dmg: 55, scale: 1.02, art: 'clown', variant: 'jester', name: 'ЗОМБИ-ШУТ', reflect: true },
+    ringmaster: { hp: 5500, speed: 7, dmg: 120, scale: 1.5, art: 'clown', variant: 'ringmaster', name: 'КЛОУН-ШОУМЕН', boss: true, summonPool: ['clown', 'acrobat'] },
 
-    biker: { hp: 160, speed: 58, dmg: 45, scale: 0.95, art: 'stepa', vehicle: 'bike', name: 'ЗОМБИ-БАЙКЕР' },
-    scooter: { hp: 320, speed: 34, dmg: 55, scale: 0.98, art: 'nikita', vehicle: 'scooter', turbo: true, name: 'ЗОМБИ-САМОКАТЧИК' },
-    boarder: { hp: 230, speed: 50, dmg: 50, scale: 0.95, art: 'egor', vehicle: 'board', ignorePlants: true, name: 'ЗОМБИ-СКЕЙТЕР' },
-    motoking: { hp: 3200, speed: 17, dmg: 140, scale: 1.4, art: 'stepa', vehicle: 'bike', name: 'МОТО-КОРОЛЬ', boss: true, summonPool: ['biker', 'scooter', 'boarder'] },
+    biker: { hp: 300, speed: 30, dmg: 45, scale: 0.95, art: 'stepa', vehicle: 'bike', name: 'ЗОМБИ-БАЙКЕР' },
+    scooter: { hp: 560, speed: 20, dmg: 55, scale: 0.98, art: 'nikita', vehicle: 'scooter', turbo: true, name: 'ЗОМБИ-САМОКАТЧИК' },
+    boarder: { hp: 360, speed: 28, dmg: 50, scale: 0.95, art: 'egor', vehicle: 'board', name: 'ЗОМБИ-СКЕЙТЕР' },
+    motoking: { hp: 6500, speed: 9, dmg: 140, scale: 1.4, art: 'stepa', vehicle: 'bike', name: 'МОТО-КОРОЛЬ', boss: true, summonPool: ['biker', 'scooter', 'boarder'] },
 
-    crow: { hp: 140, speed: 56, dmg: 40, scale: 0.95, art: 'crow', flying: true, ignorePlants: true, name: 'ЗОМБИ-ВОРОНА' },
-    wolf: { hp: 300, speed: 45, dmg: 55, scale: 1.0, art: 'wolf', name: 'ЗОМБИ-ВОЛК' },
-    bear: { hp: 1050, speed: 18, dmg: 85, scale: 1.25, art: 'bear', name: 'ЗОМБИ-МЕДВЕДЬ' },
-    bearboss: { hp: 4600, speed: 13, dmg: 160, scale: 1.8, art: 'bear', variant: 'shaman', name: 'МЕДВЕДЬ-ШАМАН', boss: true, summonPool: ['wolf', 'crow'] },
+    crow: { hp: 220, speed: 22, dmg: 40, scale: 0.95, art: 'crow', flying: true, ignorePlants: true, name: 'ЗОМБИ-ВОРОНА' },
+    snake: { hp: 320, speed: 27, dmg: 38, scale: 0.88, art: 'snake', name: 'ЗОМБИ-ЗМЕЯ', dodge: 0.12 },
+    boar: { hp: 950, speed: 14, dmg: 75, scale: 1.14, art: 'boar', turbo: true, name: 'ЗОМБИ-КАБАН' },
+    wolf: { hp: 600, speed: 25, dmg: 55, scale: 1.0, art: 'wolf', name: 'ЗОМБИ-ВОЛК' },
+    bear: { hp: 2100, speed: 10, dmg: 85, scale: 1.25, art: 'bear', name: 'ЗОМБИ-МЕДВЕДЬ' },
+    bearboss: { hp: 9000, speed: 7, dmg: 160, scale: 1.8, art: 'bear', variant: 'shaman', name: 'МЕДВЕДЬ-ШАМАН', boss: true, summonPool: ['wolf', 'crow'] },
 
-    zombieletunov: { hp: 5600, speed: 11, dmg: 160, scale: 1.5, art: 'letunov', name: 'ЗОМБИ-ЛЕТУНОВ', boss: true, summonPool: ['student', 'clown', 'biker', 'wolf'] },
+    zombieletunov: { hp: 11000, speed: 6, dmg: 160, scale: 1.5, art: 'letunov', name: 'ЗОМБИ-ЛЕТУНОВ', boss: true, summonPool: ['student', 'clown', 'biker', 'wolf'] },
+    castleghoul: { hp: 850, speed: 11, dmg: 65, scale: 1.0, art: 'denis', variant: 'knight', name: 'ЗОМБИ-РЫЦАРЬ' },
+    darkknight: { hp: 8200, speed: 7, dmg: 145, scale: 1.48, art: 'denis', variant: 'knight', name: 'ЧЁРНЫЙ РЫЦАРЬ', boss: true, summonPool: ['castleghoul', 'castleghoul', 'darkguard'] },
+    darkguard: { hp: 1450, speed: 8, dmg: 90, scale: 1.1, art: 'denis', variant: 'director', name: 'ЗОМБИ-СТРАЖ' },
+    zombielord: { hp: 10500, speed: 6, dmg: 165, scale: 1.58, art: 'letunov', variant: 'king', name: 'КОРОЛЬ-ЗОМБИ', boss: true, summonPool: ['darkguard', 'castleghoul'] },
+    matveyking: { hp: 18000, speed: 5, dmg: 190, scale: 1.72, art: 'letunov', variant: 'king', name: 'КОРОЛЬ ЗОМБИ МАТВЕЙ', boss: true, summonPool: ['darkguard', 'castleghoul', 'darkknight'] },
+    allyzombie: { hp: 620, speed: 20, dmg: 90, scale: 0.92, art: 'nikita', name: 'СВОЙ ЗОМБИ', ally: true },
+    allyknight: { hp: 1450, speed: 15, dmg: 170, scale: 1.08, art: 'denis', variant: 'knight', name: 'СВОЙ ЗОМБИ-РЫЦАРЬ', ally: true },
   };
 
   const LOCATIONS = [
@@ -328,8 +350,8 @@
       y: 508,
       color: '#b98b58',
       accent: '#8c6a42',
-      copy: 'Звонок захвачен. По двору бродят зомби-ученики и учителя, а на колокольне уселся директор. Это начальная локация: здесь открываются Денис и Елена Гурьевна.',
-      pool: ['student', 'teacher', 'bully'],
+      copy: 'Звонок захвачен. По двору бродят зомби-ученики, учителя и строгая учительница с линейкой, а на колокольне уселся директор. Это начальная локация: здесь открываются Денис и Елена Гурьевна.',
+      pool: ['student', 'teacher', 'bully', 'ruler'],
       boss: 'director',
       waveNames: ['ПЕРВАЯ ПЕРЕМЕНА', 'ШКОЛЬНЫЙ ДВОР', 'УЧИТЕЛЬСКАЯ', 'БОЛЬШАЯ ПЕРЕМЕНА', 'ПОСЛЕДНИЙ ЗВОНОК'],
     },
@@ -343,8 +365,8 @@
       y: 414,
       color: '#a5332c',
       accent: '#d3a04a',
-      copy: 'Здесь хранилась звезда. Теперь арена захвачена клоунами, акробатами и силачами. Награда за цирк — ускоренные звёзды и новая карта «Брюхо».',
-      pool: ['clown', 'acrobat', 'strongman'],
+      copy: 'Здесь хранилась звезда. Теперь арена захвачена клоунами, акробатами и силачами, а на арену выкатился зомби-шут: он крутится и отражает выстрелы обратно в растения. Награда за цирк — ускоренные звёзды и новая карта «Брюхо».',
+      pool: ['clown', 'acrobat', 'strongman', 'jester'],
       boss: 'ringmaster',
       waveNames: ['ПРЕДСТАВЛЕНИЕ', 'АРЕНА СМЕХА', 'СМЕРТЕЛЬНЫЙ НОМЕР', 'ФИНАЛЬНЫЙ ПОКЛОН'],
     },
@@ -373,10 +395,25 @@
       y: 388,
       color: '#3f6b3e',
       accent: '#6c9a5e',
-      copy: 'Звезда упала где-то здесь. Вороны, волки и медведи охраняют её гнездо. Открой Егора с кокосами, сними медведя-шамана и запусти бесконечный режим.',
-      pool: ['crow', 'wolf', 'bear'],
+      copy: 'Звезда упала где-то здесь. Вороны, змеи, кабаны, волки и медведи охраняют её гнездо. Открой Егора с кокосами, сними медведя-шамана и запусти бесконечный режим.',
+      pool: ['crow', 'snake', 'boar', 'wolf', 'bear'],
       boss: 'bearboss',
       waveNames: ['ТИХАЯ ЧАЩА', 'ВОРОНЬЯ СТАЯ', 'ВОЛЧЬЯ ТРОПА', 'БЕРЛОГА', 'ЗВЁЗДНОЕ ГНЕЗДО'],
+    },
+    {
+      id: 'darkcastle',
+      name: 'ТЁМНЫЙ ЗАМОК',
+      mapName: 'ЗАМОК МАТВЕЯ',
+      kicker: 'Последняя локация · 15 уровней',
+      levels: 15,
+      x: 1110,
+      y: 170,
+      color: '#45465c',
+      accent: '#a5a0c9',
+      copy: 'За чёрными стенами живёт король зомби Матвей. Его охраняют рыцари, стражи и короли. На 5 уровне ждёт Чёрный рыцарь, на 10 — Король зомби, а на 15 — сам Матвей.',
+      pool: ['castleghoul', 'darkguard', 'wolf', 'bear'],
+      boss: 'matveyking',
+      waveNames: ['ЗАМКОВЫЙ ДВОР', 'ТЁМНЫЕ КАЗЕМАТЫ', 'РЫЦАРСКИЙ ЗАЛ', 'КОРОЛЕВСКАЯ СТРАЖА'],
     },
   ];
   const LOCATION_BY_ID = {};
@@ -388,31 +425,38 @@
   // Награды за конкретные уровни. Финалы локаций отдельно открывают следующую локацию.
   const LEVEL_REWARDS = {
     'school:2': 'Новый герой: Денис — парта-щит.',
+    'school:3': 'Новый герой: Мина — картофельная ловушка.',
     'school:5': 'Новый герой: Елена Гурьевна — линейка с замедлением.',
-    'school:10': 'Открыта локация «Цирк».',
+    'school:10': 'Босс повержен! Открыты Летунов и Татьяна. Открыта локация «Цирк».',
     'circus:2': 'Улучшение Летунова: звёзды появляются чаще (1/2).',
     'circus:3': 'Новая карта: Летунов-брюхо. Редкий удар пузом с большим уроном.',
     'circus:4': 'Улучшение Летунова: звёзды появляются ещё чаще (2/2).',
-    'circus:6': 'Открыта локация «Скейт-парк».',
+    'circus:6': 'Босс цирка повержен! Открыта Ксюша. Открыта локация «Скейт-парк».',
     'skate:4': 'Новый герой: Степа — молния с рикошетом.',
     'skate:10': 'Открыта локация «Лес».',
     'forest:4': 'Новый герой: Егор — кокосы со взрывом и сплешем.',
+    'forest:5': 'Открыта кокосовая бомба — 1500 урона в зоне 3×3.',
     'forest:10': 'Открыт бесконечный режим. Кампания пройдена!',
+    'darkcastle:5': 'Новый защитник: Матвей призывает зомби на свою сторону.',
+    'darkcastle:15': 'Король зомби Матвей повержен! Кампания завершена.',
   };
 
-  const CARD = { x: 14, y: 10, w: 76, h: 104, gap: 4 };
+  const CARD = { x: 14, y: 10, w: 58, h: 104, gap: 3 };
+  const DEFAULT_DECK_SIZE = 4;
+  function deckLimit() { return locationUnlocked('skate') ? 5 : DEFAULT_DECK_SIZE; }
   const cardRect = (i) => ({ x: CARD.x + i * (CARD.w + CARD.gap), y: CARD.y, w: CARD.w, h: CARD.h });
-  const SHOVEL = { x: 580, y: 20, w: 62, h: 62 };
+  const SHOVEL = { x: 620, y: 20, w: 48, h: 62 };
   const STAR_PANEL = { x: 1016, y: 14, w: 162, h: 86 };
   const PAUSE_BTN = { x: 1190, y: 18, w: 34, h: 34 };
   const MUTE_BTN = { x: 1230, y: 18, w: 34, h: 34 };
+  const SPEED_BTN = { x: 1110, y: 106, w: 68, h: 30 };
 
   // ---------- прогресс кампании ----------
 
   const SAVE_KEY = 'letunov-pvz-campaign-v1';
   const DEFAULT_PROGRESS = {
-    best: { school: 0, circus: 0, skate: 0, forest: 0 },
-    heroes: { letunov: true, nikita: true },
+    best: { school: 0, circus: 0, skate: 0, forest: 0, darkcastle: 0 },
+    heroes: { letunov: false, nikita: true },
     belly: false,
     starUpgrade: 0,
     endless: false,
@@ -432,7 +476,7 @@
         }
       }
       if (saved && saved.heroes) {
-        for (const id of Object.keys(data.heroes)) {
+        for (const id of ['letunov','nikita','denis','elena','stepa','egor','ksyusha','mine','tatiana','matvey','coconutbomb']) {
           if (saved.heroes[id]) data.heroes[id] = true;
         }
       }
@@ -486,13 +530,19 @@
     const bestSkate = progress.best.skate;
     const bestForest = progress.best.forest;
     if (bestSchool >= 2) progress.heroes.denis = true;
+    progress.heroes.mine = bestSchool >= 3;
+    progress.heroes.letunov = bestSchool >= 10;
+    progress.heroes.tatiana = bestSchool >= 10;
     if (bestSchool >= 5) progress.heroes.elena = true;
+    progress.heroes.ksyusha = bestCircus >= 6;
     if (bestCircus >= 2) progress.starUpgrade = Math.max(progress.starUpgrade, 1);
     if (bestCircus >= 3) progress.belly = true;
     if (bestCircus >= 4) progress.starUpgrade = Math.max(progress.starUpgrade, 2);
     if (bestSkate >= 4) progress.heroes.stepa = true;
     if (bestForest >= 4) progress.heroes.egor = true;
     if (bestForest >= 10) progress.endless = true;
+    if (bestForest >= 5) progress.heroes.coconutbomb = true;
+    if ((progress.best.darkcastle || 0) >= 5) progress.heroes.matvey = true;
     saveProgress();
   }
   refreshProgressUnlocks();
@@ -560,8 +610,8 @@
       const loc = LOCATION_BY_ID[locId];
       if (loc) {
         currentLocId = loc.id;
-        MAP.hero.x = loc.x + 86;
-        MAP.hero.y = loc.y + 68;
+        MAP.hero.x = clamp(loc.x + 104, 70, 1210);
+        MAP.hero.y = clamp(loc.y + 30, 286, 646);
       }
     }
     updateMapHud();
@@ -616,10 +666,17 @@
   }
 
   function levelEnemyLine(loc, level) {
-    const names = loc.pool.map((id) => ZOMBIES[id].name).join(' · ');
-    const waves = buildLevelWaves(loc, level).length;
-    const boss = level === loc.levels ? ' БОСС: ' + ZOMBIES[loc.boss].name + '.' : '';
-    return 'Враги: ' + names + '. Волн: ' + waves + '.' + boss;
+    const waves = buildLevelWaves(loc, level);
+    const seen = [];
+    for (const wave of waves) {
+      for (const id of wave.pool) {
+        if (seen.indexOf(id) === -1) seen.push(id);
+      }
+    }
+    const names = seen.map((id) => ZOMBIES[id].name).join(' · ');
+    const bossKind = loc.id === 'darkcastle' ? (level === 5 ? 'darkknight' : level === 10 ? 'zombielord' : level === 15 ? 'matveyking' : null) : (level === loc.levels ? loc.boss : null);
+    const boss = bossKind ? ' БОСС: ' + ZOMBIES[bossKind].name + '.' : '';
+    return 'Враги: ' + names + '. Волн: ' + waves.length + '.' + boss;
   }
 
   function renderLevelGrid() {
@@ -741,6 +798,11 @@
       nextLevel: null,
       nextLocId: null,
       currentBossKind: null,
+      deckIds: [],
+      waveTimer: 0,
+      waveTime: 0,
+      stallTime: 0,
+      speedMultiplier: 1,
     };
   }
 
@@ -756,11 +818,16 @@
     G.mode = cfg.mode || 'campaign';
     G.locId = loc.id;
     G.level = level;
-    G.prep = cfg.mode === 'endless' ? 14 : 12 + (level - 1) * 0.9;
-    G.stars = cfg.mode === 'endless' ? 150 : 100 + (level - 1) * 12;
+    G.prep = 20;
+    G.stars = cfg.mode === 'endless' ? 150 : 100 + (level - 1) * 14;
     G.waves = cfg.mode === 'endless' ? [] : buildLevelWaves(loc, level);
-    G.enemyHpMul = cfg.mode === 'endless' ? 1 : 1 + (level - 1) * 0.075;
-    G.enemySpeedMul = cfg.mode === 'endless' ? 1 : 1 + (level - 1) * 0.014;
+    const locTier = Math.max(0, LOCATIONS.findIndex((l) => l.id === loc.id));
+    const locProgress = clamp((level - 1) / Math.max(1, loc.levels - 1), 0, 1);
+    // HP и скорость врагов растут и от уровня, и от номера локации.
+    G.enemyHpMul = cfg.mode === 'endless' ? 1
+      : 1 + (level - 1) * 0.07 + Math.pow(locProgress, 1.35) * (0.35 + locTier * 0.18);
+    G.enemySpeedMul = cfg.mode === 'endless' ? 1
+      : 1 + (level - 1) * 0.01 + locProgress * locTier * 0.012;
     for (const p of PLANTS) G.cooldowns[p.id] = 0;
     for (let r = 0; r < BOARD.rows; r++) {
       G.mowers.push({ row: r, x: 340, active: false, used: false, t: 0 });
@@ -773,17 +840,71 @@
     currentLocId = locId;
     lastRun = { locId: locId, level: level, mode: mode || 'campaign' };
     newGame({ locId: locId, level: level, mode: mode || 'campaign' });
-    G.started = true;
+    G.started = false;
     G.skyT = 4.5;
     SCREEN = 'battle';
     hideOverlays();
     if (mapHud) mapHud.hidden = true;
+    if (lastRun && lastRun.deckIds) G.deckIds = lastRun.deckIds.slice();
+    openRosterSelection();
     const loc = LOCATION_BY_ID[locId] || LOCATIONS[0];
     if (G.mode === 'endless') {
       showBanner('БЕСКОНЕЧНЫЙ РЕЖИМ', 'ДЕРЖИСЬ КАК МОЖНО ДОЛЬШЕ', 2.8);
     } else {
       showBanner(loc.name + ' · УРОВЕНЬ ' + level, loc.waveNames[0] || 'ОБОРОНА', 2.6);
     }
+    AudioFX.play('wave');
+  }
+
+  function openRosterSelection() {
+    if (!rosterScreen || !rosterGrid) { G.started = true; return; }
+    rosterPending = true;
+    const maxSlots = deckLimit();
+    const unlocked = PLANTS.filter(plantUnlocked);
+    const defaults = (G.deckIds && G.deckIds.length ? G.deckIds : unlocked.slice(0, maxSlots).map(p => p.id))
+      .filter(id => unlocked.some(p => p.id === id)).slice(0, maxSlots);
+    rosterSelection = defaults.length ? defaults : unlocked.slice(0, maxSlots).map(p => p.id);
+    rosterGrid.innerHTML = '';
+    for (const def of PLANTS) {
+      const available = plantUnlocked(def);
+      const chosen = rosterSelection.includes(def.id);
+      const item = document.createElement('button');
+      item.type = 'button';
+      item.className = 'roster-choice' + (chosen ? ' is-picked' : '') + (!available ? ' is-locked' : '');
+      item.disabled = !available;
+      item.innerHTML = '<strong>' + def.name + '</strong><span>' + (available ? def.role + ' · ' + def.cost + '★' : (def.unlock?.hint || 'ЗАКРЫТО')) + '</span>';
+      item.addEventListener('click', () => {
+        if (rosterSelection.includes(def.id)) rosterSelection = rosterSelection.filter(id => id !== def.id);
+        else if (rosterSelection.length < maxSlots) rosterSelection.push(def.id);
+        else { rosterInfo.textContent = 'Можно выбрать максимум ' + maxSlots + ' персонажей.'; AudioFX.play('error'); return; }
+        openRosterSelectionRender(maxSlots);
+      });
+      rosterGrid.appendChild(item);
+    }
+    rosterInfo.textContent = 'Выбрано ' + rosterSelection.length + ' / ' + maxSlots + ' · ' + (maxSlots === 5 ? '5-й слот открыт в скейт-парке' : 'Ещё один слот откроется в скейт-парке');
+    rosterScreen.classList.remove('hidden');
+    openRosterSelectionRender(maxSlots);
+  }
+
+  function openRosterSelectionRender(maxSlots) {
+    if (!rosterGrid) return;
+    const buttons = rosterGrid.querySelectorAll('.roster-choice');
+    buttons.forEach((button, index) => {
+      const def = PLANTS[index];
+      button.classList.toggle('is-picked', rosterSelection.includes(def.id));
+    });
+    rosterInfo.textContent = 'Выбрано ' + rosterSelection.length + ' / ' + maxSlots + ' · ' + (maxSlots === 5 ? '5-й слот открыт в скейт-парке' : '5-й слот откроется в скейт-парке');
+    if (rosterStartButton) rosterStartButton.disabled = rosterSelection.length === 0;
+  }
+
+  function confirmRoster() {
+    if (!rosterSelection.length) return;
+    G.deckIds = rosterSelection.slice();
+    if (lastRun) lastRun.deckIds = G.deckIds.slice();
+    G.started = true;
+    rosterPending = false;
+    rosterScreen.classList.add('hidden');
+    showBanner('ОТРЯД СОБРАН', G.deckIds.length + ' ПЕРСОНАЖА В КОМАНДЕ', 2.2);
     AudioFX.play('wave');
   }
 
@@ -797,37 +918,115 @@
   }
 
   function buildLevelWaves(loc, level) {
-    const bossLevel = level === loc.levels;
-    const wavesCount = bossLevel ? 4 : level <= 3 ? 3 : level <= 7 ? 4 : 5;
-    const ramp = Math.floor((level - 1) / 3);
-    const locBonus = loc.id === 'skate' || loc.id === 'forest' ? 1 : 0;
+    const locTier = Math.max(0, LOCATIONS.findIndex((l) => l.id === loc.id));
+    const bossLevel = loc.id === 'darkcastle' ? level % 5 === 0 : level === loc.levels;
+    const wavesCount = bossLevel ? 4 : level <= 3 ? 3 : 4;
+    const levelProgress = clamp((level - 1) / Math.max(1, loc.levels - 1), 0, 1);
+
+    // Чем дальше локация и чем выше уровень, тем больше зомби в волне.
+    // На первом уровне каждой локации бонуса нет — он остаётся лёгким.
+    const levelBonus = Math.round((level - 1) * (0.5 + locTier * 0.1));
+    const lateBonus = Math.round(Math.pow(levelProgress, 1.4) * (1 + locTier * 1.3));
+    const bonus = levelBonus + lateBonus;
+
+    // Слабые зомби появляются первыми, сильные — только на поздних уровнях.
+    // В цирке шут появляется с 4 уровня, в лесу новые звери — постепенно.
+    let poolLimit;
+    if (level <= 1) poolLimit = 1;
+    else if (level <= 3) poolLimit = 2;
+    else if (loc.id === 'forest') poolLimit = level <= 6 ? 4 : loc.pool.length;
+    else if (loc.id === 'circus') poolLimit = loc.pool.length;
+    else poolLimit = level <= 6 ? Math.min(3, loc.pool.length) : loc.pool.length;
+    const pool = loc.pool.slice(0, Math.max(1, poolLimit));
+
+    // Базовое число зомби в волнах. Первые волны всегда разбиты на отряды:
+    // 2 зомби → пауза 10 секунд → ещё 2 зомби.
+    const baseTotals = [4, 4, 6, 8];
     const waves = [];
     for (let i = 0; i < wavesCount; i++) {
-      const pool = loc.pool.slice();
-      if (level < 3 && pool.length > 1) pool.length = 1;
-      else if (level < 6 && pool.length > 2) pool.length = 2;
-      const count = 2 + Math.floor(i / 2) + ramp + (i > 0 ? 1 : 0) + locBonus;
+      const bossWave = bossLevel && i === wavesCount - 1;
+      // Первая волна всегда лёгкая и даёт время «раскачаться»: 2 зомби,
+      // через 10 секунд ещё 2. Бонус сложности идёт только в следующие волны.
+      const waveBonusShare = [0, 0.2, 0.8, 1.15][Math.min(i, 3)];
+      let total = baseTotals[Math.min(i, baseTotals.length - 1)] + Math.round(bonus * waveBonusShare);
+      // На босс-волне часть слотов занимает сам босс.
+      if (bossWave) total = Math.max(4, Math.round(total * 0.7) + 2);
+      const gap = clamp(2.7 - level * 0.05 - i * 0.06, 1.5, 2.7);
+      const groupDelay = i === 0 ? 10
+        : clamp(10 - i * 0.8 - Math.max(0, level - 3) * 0.15, 5.5, 10);
+
+      let parts;
+      if (i >= 2) {
+        // 3-я и 4-я волны идут плавным потоком: тройка зомби,
+        // через ~2 секунды ещё тройка, потом ещё — без длинных пауз.
+        const counts = [];
+        let left = total;
+        while (left > 0) {
+          const take = Math.min(3, left);
+          counts.push(take);
+          left -= take;
+        }
+        parts = counts.map((count, g) => ({
+          pool: g === 0 ? [pool[0]] : pool,
+          count: count,
+          gap: 0.9,
+          delay: g === 0 ? 0 : 2.2,
+        }));
+      } else {
+        // 1-я волна — 2 + 2 с паузой 10 секунд, 2-я — два отряда поменьше.
+        const groups = 2;
+        const counts = [];
+        let left = total;
+        for (let g = 0; g < groups; g++) {
+          const remain = groups - g;
+          const take = g === groups - 1 ? left : Math.max(1, Math.round(left / remain));
+          counts.push(take);
+          left -= take;
+        }
+        parts = counts.map((count, g) => ({
+          pool: i === 0 ? [pool[0]] : g === 0 ? [pool[0]] : pool,
+          count: count,
+          gap: gap,
+          delay: g === 0 ? 0 : groupDelay,
+        }));
+      }
+
+      const bossKind = !bossWave ? null
+        : loc.id === 'darkcastle'
+          ? (level === 5 ? 'darkknight' : level === 10 ? 'zombielord' : 'matveyking')
+          : loc.boss;
       waves.push({
         label: loc.waveNames[i % loc.waveNames.length],
         pool: pool,
-        count: count,
-        gap: clamp(3.6 - level * 0.06 - i * 0.1, 2, 3.6),
-        boss: bossLevel && i === wavesCount - 1 ? loc.boss : null,
-        bossName: bossLevel && i === wavesCount - 1 ? ZOMBIES[loc.boss].name : null,
+        count: total,
+        gap: gap,
+        parts: parts,
+        boss: bossKind,
+        bossName: bossKind ? ZOMBIES[bossKind].name : null,
       });
     }
     return waves;
   }
 
   function buildEndlessWave(index) {
-    const pools = ['student', 'teacher', 'bully', 'clown', 'acrobat', 'strongman', 'biker', 'scooter', 'boarder', 'crow', 'wolf', 'bear'];
+    const pools = ['student', 'teacher', 'bully', 'ruler', 'clown', 'acrobat', 'strongman', 'jester', 'biker', 'scooter', 'boarder', 'crow', 'snake', 'boar', 'wolf', 'bear'];
     const bossWave = index > 0 && index % 5 === 4;
     const poolSize = Math.min(pools.length, 3 + Math.floor(index / 2));
+    const pool = pools.slice(0, poolSize);
+    const count = index === 0 ? 2 : index === 1 ? 3 : Math.min(18, 4 + Math.floor(index * 1.2));
+    const gap = clamp(3.2 - index * 0.06, 1.4, 3.2);
+    const parts = index >= 2
+      ? [
+          { pool: [pool[0]], count: Math.max(1, Math.floor(count * 0.35)), gap: gap * 1.08 },
+          { pool: pool.slice(1), count: Math.max(1, count - Math.floor(count * 0.35)), gap: gap },
+        ]
+      : [{ pool: pool, count: count, gap: gap }];
     return {
       label: 'ВОЛНА ' + (index + 1),
-      pool: pools.slice(0, poolSize),
-      count: Math.min(16, 4 + Math.floor(index * 0.9)),
-      gap: clamp(3.2 - index * 0.06, 1.4, 3.2),
+      pool: pool,
+      count: count,
+      gap: gap,
+      parts: parts,
       boss: bossWave ? ENDLESS_BOSSES[Math.floor(index / 5) % ENDLESS_BOSSES.length] : null,
       bossName: bossWave ? ZOMBIES[ENDLESS_BOSSES[Math.floor(index / 5) % ENDLESS_BOSSES.length]].name : null,
       endless: true,
@@ -841,6 +1040,7 @@
 
   function hideOverlays() {
     startScreen.classList.add('hidden');
+    if (rosterScreen) rosterScreen.classList.add('hidden');
     pauseScreen.classList.add('hidden');
     resultScreen.classList.add('hidden');
     const levelScreen = document.getElementById('levelScreen');
@@ -872,6 +1072,9 @@
     G.waveLabel = def.label;
     G.prep = 0;
     G.between = 0;
+    G.waveTimer = 0;
+    G.waveTime = 0;
+    G.stallTime = 0;
     G.spawnQueue = [];
     G.spawnT = 1.15;
     if (def.boss) {
@@ -882,14 +1085,25 @@
       showBanner(G.mode === 'endless' ? 'ВОЛНА ' + (index + 1) : 'ВОЛНА ' + (index + 1), def.label, 2.4);
       AudioFX.play('wave');
     }
-    for (let n = 0; n < def.count; n++) {
-      const kind = pick(def.pool);
-      const row = (n * 2 + randInt(0, 1)) % BOARD.rows;
-      G.spawnQueue.push({
-        kind: kind,
-        row: row,
-        gap: def.gap * rand(0.78, 1.18),
-      });
+    const parts = def.parts || [{ pool: def.pool, count: def.count, gap: def.gap }];
+    let n = 0;
+    let prevEntry = null;
+    for (const part of parts) {
+      // part.delay — пауза после предыдущего отряда (например, 10 секунд
+      // перед второй группой зомби), а не между зомби внутри отряда.
+      if (prevEntry && part.delay) prevEntry.gap = part.delay * rand(0.94, 1.06);
+      for (let k = 0; k < part.count; k++) {
+        const kind = pick(part.pool);
+        const row = (n * 2 + randInt(0, 1)) % BOARD.rows;
+        const entry = {
+          kind: kind,
+          row: row,
+          gap: part.gap * rand(0.78, 1.18),
+        };
+        G.spawnQueue.push(entry);
+        prevEntry = entry;
+        n++;
+      }
     }
   }
 
@@ -902,26 +1116,50 @@
     G.spawnT = next.gap;
   }
 
+  const WAVE_STALL_LIMIT = 30;      // секунд после выхода всех зомби
+  const EARLY_ADVANCE_ENEMIES = 3;  // осталось 2-3 врага — пора выпускать следующую волну
+
   function checkWaveEnd() {
     if (!G.started || G.over || !G.waveActive) return;
-    if (G.spawnQueue.length > 0) return;
-    if (G.zombies.length > 0) return;
-    G.waveActive = false;
-    if (G.mode === 'endless') {
-      G.between = 3.2;
-      G.stars = Math.min(999, G.stars + 30);
-      showBanner('ВОЛНА ' + (G.wave + 1) + ' ОТБИТА', '+30 ЗВЁЗД · ДАЛЬШЕ БУДЕТ ЖАРЧЕ', 2.3);
+    // Волна не может закончиться, пока не вышли все запланированные зомби.
+    if (G.spawnQueue.length) return;
+    const living = G.zombies.filter((z) => !z.ally && z.dying <= 0);
+
+    if (!living.length) {
+      // Полная зачистка волны — обычный сценарий.
+      G.waveActive = false;
+      G.between = 0;
+      if (G.mode === 'endless') {
+        G.stars = Math.min(999, G.stars + 30);
+        showBanner('ВОЛНА ' + (G.wave + 1) + ' ОТБИТА', '+30 ЗВЁЗД · СЛЕДУЮЩАЯ ВОЛНА!', 2.0);
+        AudioFX.play('star');
+        return;
+      }
+      if (G.wave >= G.waves.length - 1) {
+        endGame(true);
+        return;
+      }
+      G.stars = Math.min(999, G.stars + 25);
+      showBanner('ВОЛНА ' + (G.wave + 1) + ' ЗАЧИЩЕНА', '+25 ЗВЁЗД · СЛЕДУЮЩАЯ ВОЛНА!', 2.0);
       AudioFX.play('star');
       return;
     }
-    if (G.wave >= G.waves.length - 1) {
-      endGame(true);
-      return;
-    }
-    G.between = 4.2;
-    G.stars = Math.min(999, G.stars + 25);
-    showBanner('ВОЛНА ' + (G.wave + 1) + ' ЗАЧИЩЕНА', '+25 ЗВЁЗД', 2.2);
-    AudioFX.play('star');
+
+    // Последнюю волну нельзя «пропустить»: уровень завершается только
+    // когда поле полностью очищено (и босс побеждён).
+    if (G.mode !== 'endless' && G.wave >= G.waves.length - 1) return;
+    // Пока жив босс, следующую волну не запускаем — иначе босс-волна
+    // наложится на следующую и уровень станет нечестным.
+    if (living.some((z) => z.boss)) return;
+
+    // Следующая волна стартует, если осталось 2-3 врага или бой затянулся.
+    const earlyAdvance = living.length <= EARLY_ADVANCE_ENEMIES || G.stallTime >= WAVE_STALL_LIMIT;
+    if (!earlyAdvance) return;
+
+    G.waveActive = false;
+    G.between = 0;
+    // Небольшая компенсация за то, что волна не была добита до конца.
+    G.stars = Math.min(999, G.stars + 10);
   }
 
   // ---------- юниты ----------
@@ -957,11 +1195,15 @@
       dying: 0,
       hitFlash: 0,
       eat: null,
+      reflect: !!def.reflect,
+      spin: 0,
+      spinT: def.reflect ? rand(2.4, 4.4) : 0,
       attackT: def.boss ? 3.6 : rand(2.2, 4.2),
       summonT: def.boss ? 7.5 : 0,
       warn: 0,
       deadDropped: false,
       boss: !!def.boss,
+      ally: !!def.ally,
       summonPool: def.summonPool || null,
       turboT: def.turbo ? rand(1.4, 4.2) : 0,
       turbo: 0,
@@ -1015,8 +1257,10 @@
       hp: def.hp,
       maxHp: def.hp,
       t: rand(0, 10),
-      fireT: id === 'nikita' ? 0.5 : id === 'elena' ? rand(1.2, 2) : id === 'egor' ? rand(2.4, 3.2) : id === 'stepa' ? 1.8 : id === 'belly' ? 2.4 : 0,
-      produceT: id === 'letunov' ? 4.2 : 0,
+      fireT: id === 'nikita' ? 0.5 : id === 'elena' ? rand(1.2, 2) : id === 'egor' ? rand(2.4, 3.2) : id === 'stepa' ? 1.8 : id === 'belly' ? 2.4 : id === 'ksyusha' ? 0.5 : id === 'tatiana' ? 3.5 : 0,
+      armed: id === 'mine' ? false : undefined,
+      armT: id === 'mine' ? 7 : 0,
+      produceT: id === 'letunov' ? 4.2 : id === 'matvey' ? 20 : 0,
       bumpT: 0,
       stun: 0,
       hitFlash: 0,
@@ -1029,6 +1273,20 @@
     AudioFX.play('plant');
     G.selected = null;
     return p;
+  }
+
+  function activeDeckIds() {
+    if (G && G.deckIds && G.deckIds.length) return G.deckIds;
+    return PLANTS.filter(plantUnlocked).slice(0, DEFAULT_DECK_SIZE).map((p) => p.id);
+  }
+
+  // Выбор карты именно из собранного отряда, а не из общего списка героев.
+  function selectDeckSlot(slot) {
+    const deck = activeDeckIds();
+    const id = deck[slot];
+    if (!id) return;
+    const index = PLANTS.findIndex((def) => def.id === id);
+    if (index >= 0) selectCard(index);
   }
 
   function selectCard(index) {
@@ -1099,10 +1357,14 @@
       if (G.prep <= 0) startWave(0);
     } else if (G.waveActive) {
       updateSpawner(dt);
-    } else if (G.between > 0) {
-      G.between -= dt;
+      G.waveTime += dt;
+      // «Затянувшаяся» волна: все зомби уже вышли, но бой слишком долго
+      // не заканчивается. Тогда следующая волна начнётся принудительно.
+      if (G.spawnQueue.length) G.stallTime = 0;
+      else G.stallTime += dt;
+    } else if (G.wave >= 0) {
       const next = G.wave + 1;
-      if (G.between <= 0 && (G.mode === 'endless' || next < G.waves.length)) startWave(next);
+      if (G.mode === 'endless' || next < G.waves.length) startWave(next);
     }
 
     updatePlants(dt);
@@ -1118,7 +1380,8 @@
   function frontZombies(row, minX, maxCount) {
     const list = [];
     for (const z of G.zombies) {
-      if (z.row !== row || z.dying > 0) continue;
+      if (z.dying > 0) continue;
+      if (z.row !== row && !z.boss) continue;
       if (z.x < minX) continue;
       list.push(z);
     }
@@ -1150,6 +1413,35 @@
         continue;
       }
       if (p.id === 'denis') continue;
+      if (p.id === 'matvey') {
+        p.produceT -= dt;
+        if (p.produceT <= 0) {
+          p.produceT = 20;
+          const knight = Math.random() < 0.20;
+          const ally = spawnZombie(knight ? 'allyknight' : 'allyzombie', p.row, p.x + 42);
+          if (ally) spawnText(p.x, p.y - 112, knight ? 'РЫЦАРЬ!' : 'ЗОМБИ!', GOLD_BRIGHT, 16);
+          AudioFX.play('boss');
+        }
+        continue;
+      }
+      if (p.id === 'coconutbomb') {
+        for (const z of G.zombies) {
+          if (z.ally || z.dying > 0) continue;
+          if (Math.abs(z.row - p.row) <= 1 && Math.abs(z.x - p.x) <= BOARD.cw * 1.5) damageZombie(z, 1500);
+        }
+        G.effects.push({ kind: 'mineblast', x: p.x, y: p.y - 18, row: p.row, life: 0.8, maxLife: 0.8 });
+        spawnRing(p.x, p.y - 18, '#ffb35b', 150);
+        G.shake = Math.max(G.shake, 15);
+        spawnText(p.x, p.y - 112, 'БУМ! 1500', GOLD_BRIGHT, 20);
+        p.dead = true; p.deadT = 0;
+        AudioFX.play('boss');
+        continue;
+      }
+      if (p.id === 'mine') {
+        if (!p.armed) { p.armT -= dt; if (p.armT <= 0) { p.armed = true; spawnText(p.x, p.y - 78, 'ГОТОВО!', GOLD_BRIGHT, 15); spawnRing(p.x, p.y - 8, '#d6a35c', 34); } }
+        else { for (const z of G.zombies) { if (z.dying > 0 || z.row !== p.row) continue; if (Math.abs(z.x-p.x) <= BOARD.cw*0.48) { damageZombie(z,750); G.effects.push({kind:'mineblast',x:p.x,y:p.y-18,row:p.row,life:0.55,maxLife:0.55}); spawnRing(p.x,p.y-18,'#ffb35b',80); G.shake=Math.max(G.shake,9); spawnText(p.x,p.y-100,'БА-БАХ! 750',GOLD_BRIGHT,19); p.dead=true; p.deadT=0; AudioFX.play('boss'); break; } } }
+        continue;
+      }
       p.fireT -= dt;
       p.bumpT = Math.max(0, p.bumpT - dt);
       if (p.fireT > 0) continue;
@@ -1160,7 +1452,7 @@
           continue;
         }
         shootPhone(p, target);
-        p.fireT = 1.3;
+        p.fireT = 1.5;
       } else if (p.id === 'elena') {
         const target = frontZombies(p.row, p.x + 10, 1)[0];
         if (!target) {
@@ -1168,7 +1460,7 @@
           continue;
         }
         shootRuler(p);
-        p.fireT = 2.5;
+        p.fireT = 2.0;
       } else if (p.id === 'egor') {
         const target = frontZombies(p.row, p.x + 10, 1)[0];
         if (!target) {
@@ -1176,7 +1468,7 @@
           continue;
         }
         shootCoconut(p, target);
-        p.fireT = 5.2;
+        p.fireT = 3.5;
       } else if (p.id === 'stepa') {
         const targets = frontZombies(p.row, p.x + 10, 4);
         if (!targets.length) {
@@ -1184,7 +1476,7 @@
           continue;
         }
         chainLightning(p, targets);
-        p.fireT = 3.2;
+        p.fireT = 2.0;
       } else if (p.id === 'belly') {
         const target = frontZombies(p.row, p.x + 10, 1)[0];
         if (!target || target.x - p.x > 180) {
@@ -1192,17 +1484,33 @@
           continue;
         }
         bellyBump(p, target);
-        p.fireT = 6.5;
+        p.fireT = 2.0;
+      } else if (p.id === 'ksyusha') {
+        const targets=G.zombies.filter(z=>z.dying<=0 && z.row===p.row && Math.abs(z.x-p.x)<=BOARD.cw*3);
+        if(!targets.length){p.fireT=0.12;continue;}
+        for(const z of targets) damageZombie(z,50);
+        p.bumpT=0.18; G.effects.push({kind:'hair',x:p.x,y:p.y-65,row:p.row,life:0.24,maxLife:0.24});
+        spawnText(p.x,p.y-126,'ВОЛОСЫ!','#f2d2a7',14); AudioFX.play('hit'); p.fireT=0.5;
+      } else if (p.id === 'tatiana') {
+        const targets=G.zombies.filter(z=>z.dying<=0 && Math.abs(z.row-p.row)<=1 && Math.abs(z.x-p.x)<=BOARD.cw*1.5);
+        if(!targets.length){p.fireT=0.25;continue;}
+        for(const z of targets){damageZombie(z,200);if(z.dying<=0)z.x=Math.min(BOARD.right+40,z.x+62);}
+        p.bumpT=0.7; G.effects.push({kind:'slam',x:p.x,row:p.row,life:0.55,maxLife:0.55,wide:true});
+        G.shake=Math.max(G.shake,8); spawnText(p.x,p.y-140,'ПРЫЖОК!',GOLD_BRIGHT,18); AudioFX.play('boss'); p.fireT=3.5;
       }
     }
   }
 
   function bellyBump(p, target) {
     p.bumpT = 0.55;
-    damageZombie(target, 230);
+    damageZombie(target, 150);
+    if (target.dying <= 0) target.x += 14;
     for (const z of G.zombies) {
       if (z === target || z.row !== p.row || z.dying > 0) continue;
-      if (Math.abs(z.x - target.x) < 95) damageZombie(z, 70);
+      if (Math.abs(z.x - target.x) < 95) {
+        damageZombie(z, 50);
+        if (z.dying <= 0) z.x += 6;
+      }
     }
     G.effects.push({
       kind: 'belly',
@@ -1229,6 +1537,37 @@
         continue;
       }
       if (z.slow > 0) z.slow = Math.max(0, z.slow - dt);
+      if (z.ally) {
+        let enemy = null, best = Infinity;
+        for (const other of G.zombies) {
+          if (other === z || other.ally || other.dying > 0 || other.row !== z.row) continue;
+          const d = other.x - z.x;
+          if (d >= -10 && d < best) { best = d; enemy = other; }
+        }
+        if (enemy && best <= 48) {
+          enemy.hp -= z.baseDmg * dt;
+          enemy.hitFlash = Math.max(enemy.hitFlash, 0.1);
+          if (enemy.hp <= 0) damageZombie(enemy, 0);
+        } else {
+          z.x += z.speed * dt;
+        }
+        if (z.x > BOARD.right + 40) G.zombies.splice(i, 1);
+        continue;
+      }
+      // Зомби-шут периодически крутится и отражает прямые выстрелы.
+      if (z.reflect) {
+        if (z.spin > 0) {
+          z.spin = Math.max(0, z.spin - dt);
+        } else {
+          z.spinT -= dt;
+          if (z.spinT <= 0) {
+            z.spin = 1.5;
+            z.spinT = rand(4.6, 6.4);
+            spawnText(z.x, laneY(z.row) - 120 * z.scale, 'КРУЖУСЬ!', '#ffe27a', 14);
+            spawnRing(z.x, laneY(z.row) - 55, '#ffd166', 30);
+          }
+        }
+      }
       const slowK = z.slow > 0 ? 0.46 : 1;
 
       if (z.x < 432) {
@@ -1247,18 +1586,18 @@
         z.turboT -= dt;
         if (z.turboT <= 0) {
           z.turboT = rand(5.2, 7.6);
-          z.turbo = 1.7;
+          z.turbo = 1.55;
           spawnDust(z.x + 18, laneY(z.row) + 12, 4, '#d9c58e');
         }
       } else if (z.turbo > 0) {
         z.turbo = Math.max(0, z.turbo - dt);
       }
-      const speedK = slowK * (z.turbo > 0 ? 1.85 : 1);
+      const speedK = slowK * (z.turbo > 0 ? 1.6 : 1);
 
       let target = null;
       if (!z.ignorePlants) {
         for (const p of G.plants) {
-          if (p.dead || p.row !== z.row) continue;
+          if (p.dead || p.id === 'mine' || p.row !== z.row) continue;
           if (p.x > z.x + 18) continue;
           if (p.x < BOARD.left - 30) continue;
           if (!target || p.x > target.x) target = p;
@@ -1269,24 +1608,6 @@
       if (z.boss) {
         updateBossZombie(z, target, dist, dt, slowK);
         continue;
-      }
-
-      if (dist > 50 && z.ability && target) {
-        const range = z.ability === 'chalk' ? 320 : 270;
-        if (dist < range) {
-          z.eat = null;
-          z.attackT -= dt;
-          if (z.attackT <= 0) {
-            if (z.ability === 'chalk') {
-              chalkStun(z, target);
-              z.attackT = 5.6;
-            } else if (z.ability === 'pie') {
-              throwPie(z, target);
-              z.attackT = 4.3;
-            }
-          }
-          continue;
-        }
       }
 
       if (target && dist <= 50) {
@@ -1324,7 +1645,7 @@
     }
     z.summonT -= dt;
     if (z.summonT <= 0) {
-      z.summonT = 8.6;
+      z.summonT = 10.8;
       const rows = [randInt(0, 4), randInt(0, 4)];
       const pool = z.summonPool || ['student', 'student'];
       for (const row of rows) spawnZombie(pick(pool), row, 1268);
@@ -1374,6 +1695,21 @@
 
   // ---------- выстрелы и способности ----------
 
+  function reflectShot(source, z) {
+    G.shots.push({
+      kind: 'reflected',
+      x: z.x - 16,
+      y: laneY(z.row) - 60,
+      vx: -500,
+      row: z.row,
+      dmg: Math.max(30, Math.round((source.dmg || 60) * 0.55)),
+      rot: 0,
+      life: 2.6,
+    });
+    spawnRing(z.x - 10, laneY(z.row) - 52, '#ffd166', 26);
+    AudioFX.play('throw');
+  }
+
   function shootPhone(p, target) {
     G.shots.push({
       kind: 'phone',
@@ -1381,7 +1717,7 @@
       y: p.y - 62,
       vx: 640,
       row: p.row,
-      dmg: 24,
+      dmg: 100,
       rot: 0,
       life: 3,
     });
@@ -1396,7 +1732,7 @@
       y: p.y - 68,
       vx: 560,
       row: p.row,
-      dmg: 18,
+      dmg: 80,
       rot: 0,
       life: 3,
       hits: 0,
@@ -1415,7 +1751,9 @@
       t: 0,
       dur: clamp((target.x - p.x) / 540, 0.46, 1.05),
       row: p.row,
-      dmg: 85,
+      dmg: 250,
+      shard: 50,
+      target: target,
       splash: 100,
       rot: 0,
       life: 4,
@@ -1426,7 +1764,7 @@
   function chainLightning(p, targets) {
     const points = [{ x: p.x + 12, y: p.y - 82 }];
     targets.forEach((z, i) => {
-      const dmg = 46 - i * 9;
+      const dmg = Math.round(120 * Math.pow(0.85, i));
       damageZombie(z, dmg);
       points.push({ x: z.x - 8, y: laneY(z.row) - 58 });
     });
@@ -1515,18 +1853,41 @@
         G.shots.splice(i, 1);
         continue;
       }
-      if (s.kind === 'phone') {
+      if (s.kind === 'reflected') {
+        s.x += s.vx * dt;
+        s.rot += dt * 11;
+        let victim = null;
+        for (const p of G.plants) {
+          if (p.dead || p.row !== s.row) continue;
+          if (Math.abs(p.x - s.x) < 34 && (!victim || p.x > victim.x)) victim = p;
+        }
+        if (victim) {
+          damagePlant(victim, s.dmg);
+          spawnDust(victim.x, victim.y - 40, 5, '#ffcf7a');
+          spawnText(victim.x, victim.y - 104, 'ОЙ!', '#ffb08e', 14);
+          G.shots.splice(i, 1);
+          continue;
+        }
+        if (s.x < BOARD.left - 40) G.shots.splice(i, 1);
+      } else if (s.kind === 'phone') {
         s.x += s.vx * dt;
         s.rot += dt * 11;
         let hit = null;
         for (const z of G.zombies) {
-          if (z.row !== s.row || z.dying > 0) continue;
+          if ((z.row !== s.row && !z.boss) || z.dying > 0) continue;
           if (Math.abs(z.x - s.x) < 24 * z.scale + 10) {
             hit = z;
             break;
           }
         }
         if (hit) {
+          if (hit.spin > 0) {
+            reflectShot(s, hit);
+            spawnText(hit.x, laneY(hit.row) - 100, 'ОТРАЖЕНО!', '#ffd166', 16);
+            spawnDust(s.x, s.y, 6, '#ffe4a8');
+            G.shots.splice(i, 1);
+            continue;
+          }
           if (hit.dodge && Math.random() < hit.dodge) {
             spawnText(hit.x, laneY(hit.row) - 96, 'ОП!', '#e8d0a4', 15);
             spawnDust(hit.x, laneY(hit.row) - 40, 3, '#c9e4ea');
@@ -1542,10 +1903,18 @@
       } else if (s.kind === 'ruler') {
         s.x += s.vx * dt;
         s.rot += dt * 13;
+        let deflected = false;
         for (const z of G.zombies) {
-          if (z.row !== s.row || z.dying > 0) continue;
+          if ((z.row !== s.row && !z.boss) || z.dying > 0) continue;
           if (s.hitSet.indexOf(z) >= 0) continue;
           if (Math.abs(z.x - s.x) < 30 * z.scale + 6) {
+            if (z.spin > 0) {
+              reflectShot(s, z);
+              spawnText(z.x, laneY(z.row) - 100, 'ОТРАЖЕНО!', '#ffd166', 16);
+              spawnDust(z.x, laneY(z.row) - 52, 4, '#ffe4a8');
+              deflected = true;
+              break;
+            }
             s.hitSet.push(z);
             s.hits++;
             if (z.dodge && Math.random() < z.dodge) {
@@ -1556,6 +1925,10 @@
             spawnDust(z.x, laneY(z.row) - 52, 4, '#c9e4ea');
             if (s.hits >= 3) break;
           }
+        }
+        if (deflected) {
+          G.shots.splice(i, 1);
+          continue;
         }
         if (s.hits >= 3 || s.x > 1330) G.shots.splice(i, 1);
       } else if (s.kind === 'coconut' || s.kind === 'banana' || s.kind === 'pie') {
@@ -1570,11 +1943,25 @@
         s.y = yBase - Math.sin(clamp(s.t, 0, 1) * Math.PI) * arc;
         if (s.t >= 1) {
           if (s.kind === 'coconut') {
+            let primary = s.target && s.target.dying <= 0 ? s.target : null;
+            if (primary && Math.abs(primary.x - s.x1) > s.splash) primary = null;
+            if (!primary) {
+              let bestDist = Infinity;
+              for (const z of G.zombies) {
+                if (z.dying > 0) continue;
+                if (!z.boss && Math.abs(z.row - s.row) > 1) continue;
+                const d = Math.abs(z.x - s.x1);
+                if (d <= s.splash && d < bestDist) {
+                  bestDist = d;
+                  primary = z;
+                }
+              }
+            }
             for (const z of G.zombies) {
               if (z.dying > 0) continue;
-              if (Math.abs(z.row - s.row) > 1) continue;
+              if (!z.boss && Math.abs(z.row - s.row) > 1) continue;
               if (Math.abs(z.x - s.x1) <= s.splash) {
-                damageZombie(z, z.row === s.row ? s.dmg : Math.round(s.dmg * 0.6));
+                damageZombie(z, z === primary ? s.dmg : s.shard);
               }
             }
             spawnDust(s.x1, laneY(s.row) + 2, 12, '#d8bd83');
@@ -1643,7 +2030,7 @@
   function tryCollectStar(x, y) {
     for (let i = G.drops.length - 1; i >= 0; i--) {
       const d = G.drops[i];
-      if (Math.hypot(d.x - x, d.y - y) > 34) continue;
+      if (Math.hypot(d.x - x, d.y - y) > 46) continue;
       G.drops.splice(i, 1);
       G.stars = Math.min(999, G.stars + d.value);
       spawnText(d.x, d.y - 24, '+' + d.value, GOLD_BRIGHT, 18);
@@ -2513,9 +2900,11 @@
   function drawClownArt(g, t, o) {
     const acrobat = o.variant === 'acrobat';
     const ringmaster = o.variant === 'ringmaster';
-    const suit = acrobat ? '#2b625c' : ringmaster ? '#6d1c27' : '#76364b';
-    const trim = acrobat ? '#8fd8c4' : ringmaster ? GOLD_BRIGHT : '#f0c877';
+    const jester = o.variant === 'jester';
+    const suit = jester ? '#4b2a63' : acrobat ? '#2b625c' : ringmaster ? '#6d1c27' : '#76364b';
+    const trim = jester ? '#6dd6a0' : acrobat ? '#8fd8c4' : ringmaster ? GOLD_BRIGHT : '#f0c877';
     const skin = '#dfe8cf';
+    const face = jester ? '#f4ead0' : skin;
     drawLegs(g, o.walk || 0, acrobat ? '#2b625c' : '#3a2b30', '#241b18');
 
     // туловище с полосками
@@ -2560,7 +2949,7 @@
       const a = -Math.PI + 0.25 + (i / 5) * (Math.PI - 0.5);
       circle(g, Math.cos(a) * 19, hy - 8 + Math.sin(a) * 17, 9 + (i % 2) * 2, acrobat ? '#3f6b3e' : '#d06a2e', INK, 2.2);
     }
-    circle(g, 0, hy, 21, skin, INK, 3.2);
+    circle(g, 0, hy, 21, face, INK, 3.2);
     // глаза
     ellipsePath(g, -8, hy - 2, 5.5, 6.5);
     paint(g, '#f7edb0', null, 0);
@@ -2568,6 +2957,19 @@
     paint(g, '#f7edb0', null, 0);
     circle(g, -7, hy - 1, 2.4, '#b8202a', null, 0);
     circle(g, 7, hy - 1, 2.4, '#b8202a', null, 0);
+    if (jester) {
+      // зелёные ромбы на щеках
+      g.fillStyle = trim;
+      for (const sx of [-1, 1]) {
+        g.beginPath();
+        g.moveTo(sx * 16, hy + 4);
+        g.lineTo(sx * 20, hy + 8);
+        g.lineTo(sx * 16, hy + 12);
+        g.lineTo(sx * 12, hy + 8);
+        g.closePath();
+        g.fill();
+      }
+    }
     // красный нос и улыбка
     circle(g, 0, hy + 7, 6.4, '#c93636', INK, 2.2);
     g.strokeStyle = '#7c2a28';
@@ -2579,7 +2981,24 @@
     g.fillStyle = '#f4ead0';
     for (let i = 0; i < 3; i++) g.fillRect(-5 + i * 4, hy + 17, 3, 4);
     // шляпа
-    if (ringmaster) {
+    if (jester) {
+      const horns = [
+        [-18, hy - 15, -36, hy - 50, '#4b2a63'],
+        [-2, hy - 19, 0, hy - 62, '#2b625c'],
+        [16, hy - 15, 32, hy - 50, '#a5332c'],
+      ];
+      for (const [x0, y0, x1, y1, col] of horns) {
+        g.beginPath();
+        g.moveTo(x0 - 8, y0);
+        g.lineTo(x1, y1);
+        g.lineTo(x0 + 8, y0);
+        g.closePath();
+        paint(g, col, INK, 2.4);
+        circle(g, x1, y1, 4.4, GOLD_BRIGHT, INK, 1.8);
+      }
+      roundRect(g, -21, hy - 21, 42, 8, 4);
+      paint(g, '#f4ead0', INK, 2);
+    } else if (ringmaster) {
       roundRect(g, -17, hy - 46, 34, 22, 3);
       paint(g, '#231b1d', INK, 2.6);
       roundRect(g, -22, hy - 26, 44, 5, 2);
@@ -2833,6 +3252,184 @@
     }
   }
 
+
+  function drawSnakeArt(g, t, o) {
+    const walk = o.walk || 0;
+    const sway = Math.sin(walk * 1.7) * 5;
+    g.lineCap = 'round';
+    g.lineJoin = 'round';
+    // извивающееся тело
+    g.strokeStyle = INK;
+    g.lineWidth = 21;
+    g.beginPath();
+    g.moveTo(34, -8);
+    g.bezierCurveTo(32, -30 + sway, 10, -32 - sway, -2, -26);
+    g.stroke();
+    g.strokeStyle = '#5f8f3e';
+    g.lineWidth = 14;
+    g.stroke();
+    // пятна на спине
+    g.fillStyle = '#3f632a';
+    for (let i = 0; i < 3; i++) {
+      ellipsePath(g, 20 - i * 13, -24 + Math.sin(walk * 1.7 + i) * 3, 4.5, 3);
+      g.fill();
+    }
+    // хвост
+    g.beginPath();
+    g.moveTo(32, -5);
+    g.lineTo(47, -14);
+    g.lineTo(33, -19);
+    g.closePath();
+    paint(g, '#5f8f3e', INK, 2.4);
+    // голова
+    ellipsePath(g, -16, -34, 18, 13);
+    paint(g, '#6d9a45', INK, 3);
+    // открытая пасть
+    g.beginPath();
+    g.moveTo(-32, -34);
+    g.lineTo(-18, -27);
+    g.lineTo(-30, -21);
+    g.closePath();
+    paint(g, '#2b2020', null, 0);
+    // клыки
+    g.fillStyle = '#f4ead0';
+    g.beginPath();
+    g.moveTo(-30, -31);
+    g.lineTo(-27, -24);
+    g.lineTo(-24, -30);
+    g.closePath();
+    g.fill();
+    // глаз
+    circle(g, -19, -41, 4.4, '#f7edb0', INK, 1.8);
+    g.fillStyle = '#b8202a';
+    g.fillRect(-19.8, -44, 1.7, 6);
+    // раздвоенный язык
+    g.strokeStyle = '#c93636';
+    g.lineWidth = 2.2;
+    g.beginPath();
+    g.moveTo(-32, -25);
+    g.lineTo(-45, -24);
+    g.lineTo(-52, -29);
+    g.moveTo(-45, -24);
+    g.lineTo(-52, -19);
+    g.stroke();
+  }
+
+  function drawBoarArt(g, t, o) {
+    const walk = o.walk || 0;
+    const leg = Math.sin(walk * 1.5) * 4;
+    // ноги
+    g.strokeStyle = INK;
+    g.lineWidth = 10;
+    g.beginPath();
+    g.moveTo(-25, -30);
+    g.lineTo(-27 + leg, -5);
+    g.moveTo(-8, -28);
+    g.lineTo(-6 - leg, -5);
+    g.moveTo(14, -30);
+    g.lineTo(12 + leg, -5);
+    g.moveTo(28, -28);
+    g.lineTo(30 - leg, -5);
+    g.stroke();
+    g.strokeStyle = '#4f3728';
+    g.lineWidth = 6;
+    g.stroke();
+    // хвост
+    g.strokeStyle = INK;
+    g.lineWidth = 3;
+    g.beginPath();
+    g.moveTo(36, -58);
+    g.quadraticCurveTo(48, -62, 44, -72);
+    g.stroke();
+    // тело
+    ellipsePath(g, 0, -52, 38, 27);
+    paint(g, '#5a4030', INK, 3.4);
+    g.fillStyle = 'rgba(255, 218, 170, 0.12)';
+    ellipsePath(g, -4, -62, 20, 10);
+    g.fill();
+    // щетина на спине
+    g.strokeStyle = INK;
+    g.lineWidth = 4;
+    for (let i = 0; i < 5; i++) {
+      const bx = -16 + i * 11;
+      g.beginPath();
+      g.moveTo(bx, -74 + Math.abs(i - 2) * 2);
+      g.lineTo(bx - 3, -86 - (i % 2) * 3);
+      g.stroke();
+    }
+    // ухо
+    g.beginPath();
+    g.moveTo(-30, -64);
+    g.lineTo(-22, -82);
+    g.lineTo(-14, -62);
+    g.closePath();
+    paint(g, '#4f3728', INK, 2.6);
+    // голова
+    ellipsePath(g, -36, -50, 22, 19);
+    paint(g, '#634735', INK, 3.2);
+    // пятачок
+    ellipsePath(g, -55, -44, 9, 11);
+    paint(g, '#b98d6e', INK, 2.4);
+    circle(g, -57, -47, 1.8, '#3a2418', null, 0);
+    circle(g, -57, -40, 1.8, '#3a2418', null, 0);
+    // клыки
+    g.fillStyle = '#f4ead0';
+    g.beginPath();
+    g.moveTo(-43, -36);
+    g.lineTo(-38, -22);
+    g.lineTo(-33, -35);
+    g.closePath();
+    g.fill();
+    g.beginPath();
+    g.moveTo(-56, -35);
+    g.lineTo(-58, -20);
+    g.lineTo(-50, -33);
+    g.closePath();
+    g.fill();
+    // глаз
+    circle(g, -39, -58, 3.6, '#ff6a56', null, 0);
+    // боевой окрас
+    g.strokeStyle = '#a5332c';
+    g.lineWidth = 3;
+    g.beginPath();
+    g.moveTo(-22, -58);
+    g.lineTo(-12, -64);
+    g.stroke();
+    if (o.turbo > 0) {
+      g.strokeStyle = 'rgba(255, 196, 90, 0.8)';
+      g.lineWidth = 3;
+      g.beginPath();
+      g.moveTo(44, -24);
+      g.lineTo(66, -18);
+      g.stroke();
+    }
+  }
+
+
+  function drawKsyushaArt(g,t,o){
+    drawLegs(g,o.walk||0,'#6d6870','#29242a');
+    roundRect(g,-22,-112,44,70,8);paint(g,'#8b8790',INK,3);
+    roundRect(g,-25,-112,50,22,4);paint(g,'#f1eadc',INK,2.4);
+    g.beginPath();g.moveTo(-9,-108);g.lineTo(0,-92);g.lineTo(9,-108);g.closePath();paint(g,'#d7d0c8',INK,1.8);
+    drawArm(g,-20,-96,-34,-56,'#8b8790',SKIN);drawArm(g,20,-96,34,-56,'#8b8790',SKIN);
+    circle(g,0,-142,27,SKIN,INK,3);
+    for(let i=0;i<9;i++){const x=-29+i*7;g.strokeStyle='#765039';g.lineWidth=7;g.lineCap='round';g.beginPath();g.moveTo(x,-158);g.bezierCurveTo(x-10,-120,x+12,-96+Math.sin(t*3+i)*3,x+4,-48);g.stroke();g.strokeStyle='#a77a55';g.lineWidth=2;g.beginPath();g.moveTo(x+1,-150);g.quadraticCurveTo(x-4,-105,x+8,-66);g.stroke();}
+    circle(g,-9,-145,2.4,'#34251f',null,0);circle(g,9,-145,2.4,'#34251f',null,0);g.strokeStyle='#9b5b59';g.lineWidth=2;g.beginPath();g.moveTo(-6,-130);g.quadraticCurveTo(0,-127,6,-130);g.stroke();
+    if(o.bump>0){g.strokeStyle='#c69a70';g.lineWidth=5;g.beginPath();g.moveTo(-24,-142);g.quadraticCurveTo(-70,-110,-54,-78);g.moveTo(24,-142);g.quadraticCurveTo(70,-110,54,-78);g.stroke();}
+  }
+  function drawTatianaArt(g,t,o){
+    drawLegs(g,o.walk||0,'#514a48','#292323');ellipsePath(g,0,-72,39,39);paint(g,'#82736c',INK,3.2);roundRect(g,-31,-111,62,18,5);paint(g,'#eee5d4',INK,2.2);
+    drawArm(g,-28,-94,-44,-55,'#82736c',SKIN);drawArm(g,28,-94,44,-55,'#82736c',SKIN);circle(g,0,-133,29,SKIN,INK,3);
+    roundRect(g,-31,-157,62,28,12);paint(g,'#49362e',INK,2.5);roundRect(g,-32,-145,12,43,5);paint(g,'#49362e',INK,2.2);roundRect(g,20,-145,12,43,5);paint(g,'#49362e',INK,2.2);
+    circle(g,-10,-135,2.5,'#30231e',null,0);circle(g,10,-135,2.5,'#30231e',null,0);g.strokeStyle='#75413a';g.lineWidth=2.2;g.beginPath();g.moveTo(-8,-119);g.quadraticCurveTo(0,-114,8,-119);g.stroke();
+    if(o.bump>0){g.strokeStyle='rgba(255,220,140,.9)';g.lineWidth=4;g.beginPath();g.arc(0,-42,54,Math.PI,TAU);g.stroke();}
+  }
+  function drawMineArt(g,x,y,armed,armT,t,scale,alpha){
+    g.save();g.globalAlpha=alpha;g.translate(x,y);g.scale(scale,scale);ellipsePath(g,0,-4,34,13);paint(g,'#5b3b25',INK,2.5);
+    if(!armed){for(let i=0;i<5;i++){g.strokeStyle='#80603b';g.lineWidth=3;g.beginPath();g.moveTo(-22+i*10,-8);g.lineTo(-27+i*10,-17);g.stroke();}drawLabel(g,'МИНА '+Math.ceil(Math.max(0,armT)),0,-32,11,GOLD_BRIGHT);}
+    else{ellipsePath(g,0,-23,19,15);paint(g,'#b88a4d',INK,2.5);circle(g,-6,-27,2,'#44301f',null,0);circle(g,6,-27,2,'#44301f',null,0);drawLabel(g,'ГОТОВА',0,-51,9,GOLD_BRIGHT);}g.restore();
+  }
+
   function drawCharacter(id, g, t, o) {
     o = o || {};
     g.save();
@@ -2847,8 +3444,13 @@
     else if (id === 'egor') drawEgorArt(g, t, o);
     else if (id === 'stepa') drawStepaArt(g, t, o);
     else if (id === 'belly') drawBellyLetunovArt(g, t, o);
+    else if (id === 'ksyusha') drawKsyushaArt(g, t, o);
+    else if (id === 'tatiana') drawTatianaArt(g, t, o);
+    else if (id === 'matvey') { drawLetunovArt(g, t, o); drawMatveyFace(g, 0, -42, 27, o.alpha); }
     else if (id === 'clown') drawClownArt(g, t, o);
     else if (id === 'crow') drawCrowArt(g, t, o);
+    else if (id === 'snake') drawSnakeArt(g, t, o);
+    else if (id === 'boar') drawBoarArt(g, t, o);
     else if (id === 'wolf') drawWolfArt(g, t, o);
     else if (id === 'bear') drawBearArt(g, t, o);
     g.restore();
@@ -2857,6 +3459,20 @@
   // ---------- портреты для карточек ----------
 
   const portraitCache = {};
+  const matveyPhoto = new Image();
+  matveyPhoto.src = 'matvey.webp';
+  function drawMatveyFace(g, x, y, size, alpha) {
+    if (!matveyPhoto.complete || !matveyPhoto.naturalWidth) return;
+    g.save();
+    g.globalAlpha = alpha === undefined ? 1 : alpha;
+    g.beginPath();
+    g.arc(x, y, size, 0, TAU);
+    g.clip();
+    const sw = matveyPhoto.naturalWidth, sh = matveyPhoto.naturalHeight;
+    const side = Math.min(sw, sh) * 0.58;
+    g.drawImage(matveyPhoto, (sw-side)/2, sh*0.10, side, side, x-size, y-size, size*2, size*2);
+    g.restore();
+  }
 
   function getPortrait(id) {
     if (portraitCache[id]) return portraitCache[id];
@@ -2885,7 +3501,9 @@
       g.stroke();
     }
     g.globalAlpha = 1;
-    drawCharacter(id, g, 0, { x: 48, y: 94, scale: 0.58, face: 1 });
+    if(id==='matvey') { drawLetunovArt(g,0,{x:48,y:94,scale:0.58,face:1}); drawMatveyFace(g,48,48,23,1); }
+    else if(id==='mine') drawMineArt(g,48,82,false,7,0,0.72,1);
+    else drawCharacter(id, g, 0, { x: 48, y: 94, scale: 0.58, face: 1 });
     g.restore();
     portraitCache[id] = c;
     return c;
@@ -3093,19 +3711,887 @@
     drawText(ctx, 'ВХОД', 1240, 341, 16, GOLD_BRIGHT, 'center');
   }
 
+  const BATTLE_SCENES = {
+    school: {
+      baseTop: '#4c7a3c', baseMid: '#3b632f', baseBottom: '#294a25',
+      rowA: '#497436', rowB: '#527f3c',
+      grid: 'rgba(243, 227, 189, 0.13)', corner: 'rgba(255, 248, 225, 0.2)',
+      edgeA: '#e8d36a', edgeB: '#e88a9a',
+      soilTop: '#4a3a24', soilBottom: '#2a2116',
+    },
+    circus: {
+      baseTop: '#7b4434', baseMid: '#5e2e29', baseBottom: '#33191d',
+      rowA: '#7d5639', rowB: '#8c6242',
+      grid: 'rgba(255, 226, 170, 0.11)', corner: 'rgba(255, 240, 190, 0.17)',
+      edgeA: '#f0c75e', edgeB: '#c95937',
+      soilTop: '#3a1f1e', soilBottom: '#1d0f11',
+    },
+    skate: {
+      baseTop: '#65727a', baseMid: '#48555c', baseBottom: '#263238',
+      rowA: '#4e5b62', rowB: '#59676e',
+      grid: 'rgba(225, 245, 255, 0.13)', corner: 'rgba(255, 255, 255, 0.16)',
+      edgeA: '#d7e6ea', edgeB: '#6f9a8c',
+      soilTop: '#313a3d', soilBottom: '#181f22',
+    },
+    forest: {
+      baseTop: '#395733', baseMid: '#294527', baseBottom: '#17281a',
+      rowA: '#3b5730', rowB: '#456638',
+      grid: 'rgba(215, 255, 195, 0.08)', corner: 'rgba(230, 255, 210, 0.12)',
+      edgeA: '#e8d36a', edgeB: '#b9d37a',
+      soilTop: '#3a2b1c', soilBottom: '#1c140e',
+    },
+    darkcastle: {
+      baseTop: '#3b3449', baseMid: '#2a2438', baseBottom: '#14111e',
+      rowA: '#403a4c', rowB: '#494256',
+      grid: 'rgba(205, 195, 255, 0.10)', corner: 'rgba(220, 210, 255, 0.14)',
+      edgeA: '#a5a0c9', edgeB: '#7a5c8f',
+      soilTop: '#231d2e', soilBottom: '#0e0b15',
+    },
+  };
+
+  function drawSceneDecor(t, locId) {
+    for (const d of yardDecor) {
+      if (locId === 'circus') {
+        if (d.kind === 0) {
+          ctx.save();
+          ctx.translate(d.x, d.y);
+          ctx.rotate(d.phase + t * 0.15);
+          ctx.fillStyle = d.size > 1 ? 'rgba(240, 199, 94, 0.5)' : 'rgba(201, 89, 55, 0.42)';
+          ctx.fillRect(-3 * d.size, -1.5 * d.size, 6 * d.size, 3 * d.size);
+          ctx.restore();
+        } else if (d.kind === 1) {
+          starPath(ctx, d.x, d.y, 5, 3.6 * d.size, 1.6 * d.size, d.phase);
+          paint(ctx, 'rgba(255, 236, 170, 0.42)', null, 0);
+        } else if (d.kind === 2) {
+          ellipsePath(ctx, d.x, d.y, 3.4 * d.size, 1.5 * d.size, d.phase * 0.5);
+          ctx.fillStyle = 'rgba(64, 33, 24, 0.38)';
+          ctx.fill();
+        } else if (d.kind === 3) {
+          ctx.strokeStyle = 'rgba(255, 236, 170, 0.18)';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(d.x - 5, d.y);
+          ctx.lineTo(d.x + 5, d.y - 3);
+          ctx.stroke();
+        } else {
+          ctx.fillStyle = 'rgba(240, 224, 184, 0.12)';
+          ctx.beginPath();
+          ctx.ellipse(d.x, d.y, 5 * d.size, 2 * d.size, d.phase, 0, TAU);
+          ctx.fill();
+        }
+      } else if (locId === 'skate') {
+        if (d.kind === 0) {
+          ctx.strokeStyle = 'rgba(26, 31, 34, 0.42)';
+          ctx.lineWidth = 1.3;
+          ctx.beginPath();
+          ctx.moveTo(d.x - 6, d.y - 3);
+          ctx.lineTo(d.x - 1, d.y);
+          ctx.lineTo(d.x + 4, d.y - 2);
+          ctx.lineTo(d.x + 7, d.y + 3);
+          ctx.stroke();
+        } else if (d.kind === 1) {
+          ctx.fillStyle = 'rgba(111, 154, 140, 0.22)';
+          circle(ctx, d.x, d.y, 2.2 * d.size, 'rgba(111, 154, 140, 0.22)', null, 0);
+          circle(ctx, d.x + 4 * d.size, d.y + 2, 1.2 * d.size, 'rgba(220, 120, 130, 0.18)', null, 0);
+        } else if (d.kind === 2) {
+          circle(ctx, d.x, d.y, 2.4 * d.size, 'rgba(210, 225, 230, 0.3)', 'rgba(30, 38, 42, 0.5)', 1);
+        } else if (d.kind === 3) {
+          ctx.strokeStyle = 'rgba(235, 246, 250, 0.22)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(d.x - 7, d.y + 3);
+          ctx.lineTo(d.x + 6, d.y - 3);
+          ctx.stroke();
+        } else {
+          starPath(ctx, d.x, d.y, 5, 4 * d.size, 1.8 * d.size, d.phase);
+          paint(ctx, 'rgba(111, 154, 140, 0.16)', null, 0);
+        }
+      } else if (locId === 'forest') {
+        if (d.kind === 0) {
+          ctx.strokeStyle = 'rgba(150, 190, 105, 0.32)';
+          ctx.lineWidth = 1.4;
+          for (let i = 0; i < 3; i++) {
+            ctx.beginPath();
+            ctx.moveTo(d.x + i * 2, d.y);
+            ctx.lineTo(d.x - 3 + i * 3, d.y - 6 * d.size);
+            ctx.stroke();
+          }
+        } else if (d.kind === 1) {
+          ctx.fillStyle = 'rgba(226, 214, 190, 0.3)';
+          ctx.fillRect(d.x - 1, d.y - 3, 2, 5);
+          ellipsePath(ctx, d.x, d.y - 5, 3.5 * d.size, 2 * d.size);
+          paint(ctx, 'rgba(180, 80, 60, 0.35)', null, 0);
+        } else if (d.kind === 2) {
+          ctx.fillStyle = 'rgba(180, 140, 60, 0.32)';
+          ellipsePath(ctx, d.x, d.y, 4 * d.size, 1.8 * d.size, -0.5);
+          ctx.fill();
+        } else if (d.kind === 3) {
+          const glow = 0.35 + Math.sin(t * 2.4 + d.phase) * 0.25;
+          ctx.save();
+          ctx.globalAlpha = glow;
+          circle(ctx, d.x, d.y, 6 * d.size, 'rgba(220, 255, 140, 0.22)', null, 0);
+          circle(ctx, d.x, d.y, 1.5 * d.size, '#e8ff9a', null, 0);
+          ctx.restore();
+        } else {
+          ctx.strokeStyle = 'rgba(90, 62, 38, 0.45)';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(d.x - 5, d.y);
+          ctx.quadraticCurveTo(d.x, d.y - 3, d.x + 6, d.y + 1);
+          ctx.stroke();
+        }
+      } else if (locId === 'darkcastle') {
+        if (d.kind === 0) {
+          ctx.strokeStyle = 'rgba(10, 8, 16, 0.45)';
+          ctx.lineWidth = 1.3;
+          ctx.beginPath();
+          ctx.moveTo(d.x - 5, d.y - 3);
+          ctx.lineTo(d.x - 1, d.y + 1);
+          ctx.lineTo(d.x + 3, d.y - 1);
+          ctx.lineTo(d.x + 6, d.y + 4);
+          ctx.stroke();
+        } else if (d.kind === 1) {
+          ctx.strokeStyle = 'rgba(220, 212, 190, 0.22)';
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.moveTo(d.x - 5, d.y - 2);
+          ctx.lineTo(d.x + 5, d.y + 2);
+          ctx.stroke();
+          circle(ctx, d.x - 6, d.y - 3, 1.6, 'rgba(220, 212, 190, 0.22)', null, 0);
+          circle(ctx, d.x + 6, d.y + 3, 1.6, 'rgba(220, 212, 190, 0.22)', null, 0);
+        } else if (d.kind === 2) {
+          const glow = 0.3 + Math.sin(t * 3 + d.phase) * 0.2;
+          ctx.save();
+          ctx.globalAlpha = glow;
+          circle(ctx, d.x, d.y, 2 * d.size, '#b58cff', null, 0);
+          ctx.restore();
+        } else if (d.kind === 3) {
+          starPath(ctx, d.x, d.y, 4, 3.4 * d.size, 1.4 * d.size, d.phase);
+          paint(ctx, null, 'rgba(190, 170, 255, 0.2)', 1);
+        } else {
+          ctx.strokeStyle = 'rgba(200, 195, 220, 0.14)';
+          ctx.lineWidth = 1;
+          for (let i = 0; i < 3; i++) {
+            ctx.beginPath();
+            ctx.moveTo(d.x - 4, d.y - 4);
+            ctx.lineTo(d.x + 4 - i * 3, d.y + 3);
+            ctx.stroke();
+          }
+        }
+      }
+    }
+  }
+
+  function drawSceneSoil(scene, locId) {
+    const soil = ctx.createLinearGradient(0, 636, 0, 720);
+    soil.addColorStop(0, scene.soilTop);
+    soil.addColorStop(1, scene.soilBottom);
+    ctx.fillStyle = soil;
+    ctx.fillRect(0, 636, W, 84);
+    ctx.fillStyle = 'rgba(255, 236, 198, 0.1)';
+    ctx.fillRect(0, 636, W, 3);
+    if (locId === 'school') {
+      for (let i = 0; i < 34; i++) {
+        const x = (i * 97 + 30) % W;
+        const y = 654 + (i % 4) * 14;
+        ctx.fillStyle = 'rgba(230, 210, 170, 0.14)';
+        ctx.beginPath();
+        ctx.ellipse(x, y, 5, 2, 0.2, 0, TAU);
+        ctx.fill();
+      }
+    } else if (locId === 'circus') {
+      ctx.fillStyle = 'rgba(211, 160, 74, 0.22)';
+      ctx.fillRect(0, 643, W, 2);
+      ctx.fillRect(0, 704, W, 2);
+      for (let i = 0; i < 22; i++) {
+        starPath(ctx, (i * 123 + 40) % W, 664 + (i % 3) * 15, 5, 4.2, 1.8, i);
+        paint(ctx, 'rgba(240, 199, 94, 0.2)', null, 0);
+      }
+      ctx.strokeStyle = 'rgba(120, 45, 40, 0.4)';
+      ctx.lineWidth = 2;
+      for (let i = 0; i < 8; i++) {
+        ctx.beginPath();
+        ctx.moveTo(i * 170, 636);
+        ctx.lineTo(i * 170 + 90, 720);
+        ctx.stroke();
+      }
+    } else if (locId === 'skate') {
+      ctx.strokeStyle = 'rgba(235, 246, 250, 0.32)';
+      ctx.lineWidth = 3;
+      ctx.setLineDash([26, 22]);
+      ctx.beginPath();
+      ctx.moveTo(0, 690);
+      ctx.lineTo(W, 690);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      for (let i = 0; i < 20; i++) {
+        const x = (i * 131 + 20) % W;
+        const y = 654 + (i % 4) * 14;
+        ctx.strokeStyle = 'rgba(20, 26, 30, 0.45)';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x + 10, y + 4);
+        ctx.lineTo(x + 18, y);
+        ctx.stroke();
+      }
+    } else if (locId === 'forest') {
+      ctx.strokeStyle = 'rgba(90, 62, 38, 0.55)';
+      ctx.lineWidth = 4;
+      for (let i = 0; i < 9; i++) {
+        const x = i * 158 - 30;
+        ctx.beginPath();
+        ctx.moveTo(x, 636);
+        ctx.bezierCurveTo(x + 30, 660, x - 20, 688, x + 34, 720);
+        ctx.stroke();
+      }
+      for (let i = 0; i < 16; i++) {
+        const x = (i * 101 + 60) % W;
+        const y = 664 + (i % 4) * 12;
+        ctx.fillStyle = 'rgba(180, 160, 110, 0.18)';
+        ctx.beginPath();
+        ctx.ellipse(x, y, 5, 2.4, 0.2, 0, TAU);
+        ctx.fill();
+      }
+      for (let i = 0; i < 7; i++) {
+        const x = 90 + i * 170;
+        ctx.fillStyle = 'rgba(226, 214, 190, 0.3)';
+        ctx.fillRect(x, 681, 3, 8);
+        ellipsePath(ctx, x + 1, 678, 7, 4);
+        paint(ctx, 'rgba(180, 80, 60, 0.32)', null, 0);
+      }
+    } else {
+      for (let i = 0; i < 12; i++) {
+        const x = (i * 137 + 35) % W;
+        ctx.strokeStyle = 'rgba(10, 8, 16, 0.45)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(x, 640);
+        ctx.lineTo(x + 18, 662);
+        ctx.lineTo(x + 8, 684);
+        ctx.lineTo(x + 25, 712);
+        ctx.stroke();
+      }
+      for (let i = 0; i < 14; i++) {
+        const x = (i * 109 + 70) % W;
+        const y = 658 + (i % 3) * 16;
+        circle(ctx, x, y, 1.8, 'rgba(181, 140, 255, 0.35)', null, 0);
+      }
+      ctx.fillStyle = 'rgba(211, 160, 74, 0.2)';
+      ctx.fillRect(0, 643, W, 2);
+    }
+  }
+
+  function drawCircusTent(t) {
+    const wall = ctx.createLinearGradient(0, 150, 0, 620);
+    wall.addColorStop(0, '#8a3a34');
+    wall.addColorStop(0.6, '#6a2628');
+    wall.addColorStop(1, '#3b161d');
+    ctx.fillStyle = wall;
+    ctx.fillRect(0, 150, 348, 470);
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 150, 348, 470);
+    ctx.clip();
+    for (let i = 0; i < 9; i++) {
+      const x = -26 + i * 46;
+      ctx.fillStyle = i % 2 ? 'rgba(242, 225, 186, 0.09)' : 'rgba(18, 6, 12, 0.22)';
+      ctx.beginPath();
+      ctx.moveTo(x, 150);
+      ctx.lineTo(x + 22, 150);
+      ctx.lineTo(x + 32, 620);
+      ctx.lineTo(x - 10, 620);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // верхний фестон
+    for (let i = 0; i < 8; i++) {
+      const x = 22 + i * 44;
+      ctx.fillStyle = i % 2 ? '#7f2d2c' : '#efe0b8';
+      ctx.beginPath();
+      ctx.moveTo(x - 24, 150);
+      ctx.lineTo(x + 24, 150);
+      ctx.lineTo(x + 24, 172);
+      ctx.quadraticCurveTo(x, 208, x - 24, 172);
+      ctx.closePath();
+      paint(ctx, i % 2 ? '#7f2d2c' : '#efe0b8', INK, 2.4);
+      circle(ctx, x, 178, 4.5, i % 2 ? GOLD_BRIGHT : '#a5332c', INK, 1.2);
+    }
+
+    // гирлянда
+    ctx.strokeStyle = 'rgba(255, 224, 160, 0.45)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, 236);
+    ctx.quadraticCurveTo(174, 204, 348, 238);
+    ctx.stroke();
+    for (let i = 0; i <= 8; i++) {
+      const x = i * 43.5;
+      const y = 236 - Math.sin((i / 8) * Math.PI) * 26;
+      circle(ctx, x, y, 3.4, GOLD_BRIGHT, INK, 1.2);
+      ctx.globalAlpha = 0.18;
+      circle(ctx, x, y, 10, GOLD_BRIGHT, null, 0);
+      ctx.globalAlpha = 1;
+    }
+
+    // вход-арка
+    ctx.beginPath();
+    ctx.moveTo(104, 620);
+    ctx.lineTo(104, 396);
+    ctx.quadraticCurveTo(174, 306, 244, 396);
+    ctx.lineTo(244, 620);
+    ctx.closePath();
+    paint(ctx, '#1c0c12', INK, 4);
+    ctx.beginPath();
+    ctx.moveTo(112, 620);
+    ctx.lineTo(112, 400);
+    ctx.quadraticCurveTo(174, 322, 236, 400);
+    ctx.lineTo(236, 620);
+    ctx.strokeStyle = GOLD;
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    // тяжёлые кулисы
+    for (const side of [-1, 1]) {
+      const x = side < 0 ? 104 : 244;
+      const dir = side < 0 ? 1 : -1;
+      ctx.beginPath();
+      ctx.moveTo(x, 620);
+      ctx.lineTo(x, 392);
+      ctx.quadraticCurveTo(x + dir * 46, 430, x + dir * 26, 620);
+      ctx.closePath();
+      paint(ctx, '#a5332c', INK, 2.6);
+      ctx.strokeStyle = 'rgba(60, 12, 18, 0.4)';
+      ctx.lineWidth = 2;
+      for (let i = 0; i < 3; i++) {
+        ctx.beginPath();
+        ctx.moveTo(x + dir * (8 + i * 8), 620);
+        ctx.lineTo(x + dir * (14 + i * 7), 450);
+        ctx.stroke();
+      }
+    }
+
+    // вывеска
+    ellipsePath(ctx, 174, 292, 82, 32);
+    paint(ctx, '#3a161c', GOLD_BRIGHT, 3);
+    drawText(ctx, 'ЦИРК', 174, 288, 25, GOLD_BRIGHT);
+    drawLabel(ctx, 'ЛЕТУНОВА', 174, 309, 7, 'rgba(243, 227, 189, 0.72)');
+
+    // афиша
+    roundRect(ctx, 16, 348, 76, 138, 4);
+    paint(ctx, '#efe0b8', INK, 3);
+    starPath(ctx, 54, 392, 5, 24, 10, -Math.PI / 2);
+    paint(ctx, '#b04332', INK, 2);
+    drawText(ctx, 'ЗВЕЗДА', 54, 438, 12, '#6a2628');
+    drawLabel(ctx, 'НА АРЕНЕ', 54, 456, 7, 'rgba(60, 24, 26, 0.72)');
+    roundRect(ctx, 260, 366, 72, 112, 4);
+    paint(ctx, 'rgba(240, 224, 184, 0.14)', 'rgba(211, 160, 74, 0.5)', 2);
+    drawText(ctx, '6+', 296, 398, 24, GOLD_BRIGHT);
+    drawLabel(ctx, 'УРОВНЕЙ', 296, 424, 7, 'rgba(243, 227, 189, 0.6)');
+    drawLabel(ctx, 'СМЕХ', 296, 448, 9, 'rgba(243, 227, 189, 0.45)');
+
+    // прожектор снизу
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const beam = ctx.createLinearGradient(174, 620, 174, 330);
+    beam.addColorStop(0, 'rgba(255, 220, 130, 0.16)');
+    beam.addColorStop(1, 'rgba(255, 220, 130, 0)');
+    ctx.fillStyle = beam;
+    ctx.beginPath();
+    ctx.moveTo(150, 620);
+    ctx.lineTo(96, 340);
+    ctx.lineTo(252, 340);
+    ctx.lineTo(198, 620);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawCircusGate(t) {
+    roundRect(ctx, 1184, 350, 98, 270, 8);
+    paint(ctx, '#1a0b10', GOLD, 2.4);
+    for (let i = 0; i < 7; i++) {
+      ctx.fillStyle = i % 2 ? '#a5332c' : '#efe0b8';
+      ctx.beginPath();
+      ctx.moveTo(1186, 352 + i * 34);
+      ctx.quadraticCurveTo(1233, 370 + i * 34, 1280, 352 + i * 34);
+      ctx.lineTo(1280, 380 + i * 34);
+      ctx.quadraticCurveTo(1233, 398 + i * 34, 1186, 380 + i * 34);
+      ctx.closePath();
+      paint(ctx, i % 2 ? '#73262a' : '#e5d2a4', INK, 1.6);
+    }
+    for (const x of [1196, 1268]) {
+      roundRect(ctx, x - 6, 344, 12, 278, 4);
+      paint(ctx, '#7f2d2c', INK, 2.2);
+      ctx.fillStyle = '#efe0b8';
+      for (let i = 0; i < 6; i++) ctx.fillRect(x - 5, 356 + i * 44, 10, 16);
+    }
+    roundRect(ctx, 1172, 300, 116, 34, 6);
+    paint(ctx, 'rgba(30, 19, 21, 0.94)', GOLD, 2.4);
+    drawText(ctx, 'АРЕНА', 1230, 318, 16, GOLD_BRIGHT);
+    for (let i = 0; i < 5; i++) circle(ctx, 1188 + i * 21, 342, 3, GOLD_BRIGHT, INK, 1);
+  }
+
+  function drawSkateLeft(t) {
+    const wall = ctx.createLinearGradient(0, 150, 0, 620);
+    wall.addColorStop(0, '#6d7980');
+    wall.addColorStop(0.55, '#4d5a61');
+    wall.addColorStop(1, '#333f45');
+    ctx.fillStyle = wall;
+    ctx.fillRect(0, 150, 348, 470);
+    ctx.strokeStyle = 'rgba(24, 32, 36, 0.4)';
+    ctx.lineWidth = 2;
+    for (let x = 0; x < 348; x += 58) {
+      ctx.beginPath();
+      ctx.moveTo(x, 150);
+      ctx.lineTo(x, 620);
+      ctx.stroke();
+    }
+    for (let y = 210; y < 620; y += 74) {
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(348, y);
+      ctx.stroke();
+    }
+    for (let i = 0; i < 18; i++) {
+      const x = 18 + (i % 6) * 58;
+      const y = 182 + Math.floor(i / 6) * 74;
+      circle(ctx, x, y, 2.2, 'rgba(220, 235, 240, 0.35)', 'rgba(20, 28, 32, 0.5)', 1);
+    }
+    // граффити
+    ctx.save();
+    ctx.translate(146, 288);
+    ctx.rotate(-0.08);
+    drawText(ctx, 'СКЕЙТ', 3, 3, 48, 'rgba(20, 28, 32, 0.55)');
+    drawText(ctx, 'СКЕЙТ', 0, 0, 48, '#7fb2a2');
+    ctx.strokeStyle = 'rgba(230, 140, 140, 0.7)';
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(-108, 30);
+    ctx.lineTo(-78, 12);
+    ctx.lineTo(-64, 30);
+    ctx.lineTo(-30, 8);
+    ctx.stroke();
+    starPath(ctx, 82, 10, 5, 16, 7, -Math.PI / 2);
+    paint(ctx, null, 'rgba(240, 199, 94, 0.7)', 3);
+    ctx.restore();
+    // рампа
+    ctx.beginPath();
+    ctx.moveTo(-24, 620);
+    ctx.lineTo(-24, 488);
+    ctx.quadraticCurveTo(60, 448, 148, 444);
+    ctx.lineTo(196, 444);
+    ctx.quadraticCurveTo(292, 470, 348, 540);
+    ctx.lineTo(348, 620);
+    ctx.closePath();
+    paint(ctx, '#8d6d47', INK, 4);
+    ctx.beginPath();
+    ctx.moveTo(-16, 500);
+    ctx.quadraticCurveTo(64, 460, 148, 456);
+    ctx.lineTo(196, 456);
+    ctx.quadraticCurveTo(286, 482, 348, 548);
+    ctx.strokeStyle = '#6f9a8c';
+    ctx.lineWidth = 8;
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(235, 246, 250, 0.45)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    drawText(ctx, 'RAMPA', 148, 540, 22, 'rgba(240, 224, 184, 0.35)');
+    // конус
+    ctx.beginPath();
+    ctx.moveTo(278, 556);
+    ctx.lineTo(302, 606);
+    ctx.lineTo(254, 606);
+    ctx.closePath();
+    paint(ctx, '#c95937', INK, 2.6);
+    ctx.fillStyle = '#f0e0b8';
+    ctx.fillRect(265, 576, 24, 7);
+    ctx.fillStyle = '#c95937';
+    ctx.fillRect(249, 604, 58, 8);
+    // банка
+    ctx.save();
+    ctx.translate(60, 586);
+    ctx.rotate(0.2);
+    roundRect(ctx, -8, -22, 16, 28, 3);
+    paint(ctx, '#6f9a8c', INK, 2);
+    ctx.fillStyle = CREAM;
+    ctx.fillRect(-8, -12, 16, 5);
+    ctx.restore();
+    // вывеска
+    ctx.save();
+    ctx.translate(126, 206);
+    ctx.rotate(-0.04);
+    roundRect(ctx, -96, -20, 192, 42, 5);
+    paint(ctx, 'rgba(30, 38, 42, 0.92)', GOLD, 2.4);
+    drawText(ctx, 'СКЕЙТ-ПАРК', 0, 0, 20, GOLD_BRIGHT);
+    ctx.restore();
+  }
+
+  function drawSkateGate(t) {
+    ctx.strokeStyle = '#26343a';
+    ctx.lineWidth = 7;
+    for (const x of [1200, 1264]) {
+      ctx.beginPath();
+      ctx.moveTo(x, 352);
+      ctx.lineTo(x, 620);
+      ctx.stroke();
+    }
+    ctx.strokeStyle = 'rgba(220, 235, 240, 0.45)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(1200, 390);
+    ctx.lineTo(1264, 390);
+    ctx.moveTo(1200, 540);
+    ctx.lineTo(1264, 540);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(200, 220, 226, 0.22)';
+    ctx.lineWidth = 1.2;
+    for (let i = -8; i < 10; i++) {
+      ctx.beginPath();
+      ctx.moveTo(1200 + i * 16, 360);
+      ctx.lineTo(1200 + i * 16 + 70, 620);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(1200 + i * 16, 620);
+      ctx.lineTo(1200 + i * 16 + 70, 360);
+      ctx.stroke();
+    }
+    roundRect(ctx, 1172, 300, 116, 34, 5);
+    paint(ctx, 'rgba(30, 38, 42, 0.94)', GOLD, 2.4);
+    drawText(ctx, 'ВЫЕЗД', 1230, 318, 15, GOLD_BRIGHT);
+    ctx.beginPath();
+    ctx.moveTo(1208, 556);
+    ctx.lineTo(1232, 606);
+    ctx.lineTo(1184, 606);
+    ctx.closePath();
+    paint(ctx, '#c95937', INK, 2.4);
+    ctx.fillStyle = '#f0e0b8';
+    ctx.fillRect(1195, 576, 24, 6);
+  }
+
+  function drawForestLeft(t) {
+    const wall = ctx.createLinearGradient(0, 150, 0, 620);
+    wall.addColorStop(0, '#2e4b2b');
+    wall.addColorStop(0.55, '#213a21');
+    wall.addColorStop(1, '#152818');
+    ctx.fillStyle = wall;
+    ctx.fillRect(0, 150, 348, 470);
+    // дальние кусты
+    for (let i = 0; i < 9; i++) {
+      circle(ctx, 20 + i * 42, 580 - (i % 3) * 16, 44 + (i % 2) * 8, '#2d4c2a', null, 0);
+    }
+    // большое дерево
+    ctx.fillStyle = '#4a3324';
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(42, 620);
+    ctx.quadraticCurveTo(52, 430, 46, 300);
+    ctx.quadraticCurveTo(42, 230, 22, 180);
+    ctx.lineTo(92, 150);
+    ctx.lineTo(126, 210);
+    ctx.quadraticCurveTo(112, 300, 120, 420);
+    ctx.quadraticCurveTo(128, 520, 146, 620);
+    ctx.closePath();
+    paint(ctx, '#4a3324', INK, 4);
+    ctx.strokeStyle = 'rgba(30, 20, 14, 0.45)';
+    ctx.lineWidth = 3;
+    for (let i = 0; i < 5; i++) {
+      ctx.beginPath();
+      ctx.moveTo(64 + i * 10, 600 - i * 20);
+      ctx.quadraticCurveTo(58 + i * 12, 430 - i * 30, 70 + i * 8, 280 - i * 18);
+      ctx.stroke();
+    }
+    // дупло с глазами
+    ellipsePath(ctx, 92, 410, 30, 44);
+    paint(ctx, '#120d0b', INK, 3);
+    circle(ctx, 82, 402, 4.6, '#e8ff9a', null, 0);
+    circle(ctx, 102, 402, 4.6, '#e8ff9a', null, 0);
+    ctx.globalAlpha = 0.25;
+    circle(ctx, 82, 402, 12, '#e8ff9a', null, 0);
+    circle(ctx, 102, 402, 12, '#e8ff9a', null, 0);
+    ctx.globalAlpha = 1;
+    // второе дерево
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 8;
+    ctx.beginPath();
+    ctx.moveTo(294, 620);
+    ctx.lineTo(286, 300);
+    ctx.stroke();
+    ctx.strokeStyle = '#5a3c28';
+    ctx.lineWidth = 5;
+    ctx.stroke();
+    circle(ctx, 286, 246, 56, '#355c2f', INK, 3);
+    circle(ctx, 252, 280, 36, '#2f512b', INK, 2.4);
+    circle(ctx, 320, 282, 34, '#3f6b3e', INK, 2.4);
+    // листва сверху
+    for (let i = 0; i < 6; i++) {
+      circle(ctx, 10 + i * 70, 150 + (i % 2) * 14, 40, i % 2 ? '#2f512b' : '#355c2f', null, 0);
+    }
+    // лианы
+    ctx.strokeStyle = '#3f6b3e';
+    ctx.lineWidth = 2.4;
+    for (let i = 0; i < 6; i++) {
+      const x = 20 + i * 58;
+      ctx.beginPath();
+      ctx.moveTo(x, 150);
+      ctx.quadraticCurveTo(x + 16, 230, x - 4, 300 + (i % 3) * 26);
+      ctx.stroke();
+    }
+    // вывеска
+    ctx.save();
+    ctx.translate(226, 240);
+    ctx.rotate(0.05);
+    roundRect(ctx, -74, -20, 148, 38, 4);
+    paint(ctx, '#5a3c28', GOLD, 2.2);
+    drawText(ctx, 'ЛЕС ЕГОРА', 0, 0, 17, GOLD_BRIGHT);
+    ctx.restore();
+    // грибы
+    for (const [x, s] of [[40, 1], [176, 0.8], [312, 0.9]]) {
+      ctx.fillStyle = '#d8c9a8';
+      ctx.fillRect(x - 3 * s, 578, 6 * s, 16 * s);
+      ellipsePath(ctx, x, 578, 13 * s, 8 * s);
+      paint(ctx, '#b0503e', INK, 2);
+      circle(ctx, x - 5 * s, 575, 2 * s, CREAM, null, 0);
+      circle(ctx, x + 4 * s, 577, 1.6 * s, CREAM, null, 0);
+    }
+    // светлячки
+    for (let i = 0; i < 7; i++) {
+      const x = 40 + i * 46;
+      const y = 360 + Math.sin(t * 1.6 + i) * 26 + (i % 3) * 44;
+      ctx.globalAlpha = 0.35 + Math.sin(t * 2.4 + i) * 0.25;
+      circle(ctx, x, y, 7, 'rgba(220, 255, 140, 0.2)', null, 0);
+      circle(ctx, x, y, 1.8, '#e8ff9a', null, 0);
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  function drawForestGate(t) {
+    ctx.fillStyle = '#101d13';
+    roundRect(ctx, 1184, 352, 98, 268, 10);
+    ctx.fill();
+    for (const side of [-1, 1]) {
+      const x = side < 0 ? 1190 : 1276;
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 10;
+      ctx.beginPath();
+      ctx.moveTo(x, 620);
+      ctx.lineTo(x + side * 6, 354);
+      ctx.stroke();
+      ctx.strokeStyle = '#5a3c28';
+      ctx.lineWidth = 6;
+      ctx.stroke();
+      for (let i = 0; i < 3; i++) {
+        ctx.beginPath();
+        ctx.moveTo(x + side * (6 + i * 2), 430 - i * 26);
+        ctx.lineTo(x - side * 14, 396 - i * 26);
+        ctx.stroke();
+      }
+    }
+    for (let i = 0; i < 6; i++) {
+      circle(ctx, 1180 + i * 20, 600 - (i % 2) * 12, 24, '#2f512b', INK, 2.4);
+    }
+    for (let i = 0; i < 3; i++) {
+      circle(ctx, 1210 + i * 20, 440, 2.6, '#e8ff9a', null, 0);
+      ctx.globalAlpha = 0.22;
+      circle(ctx, 1210 + i * 20, 440, 8, '#e8ff9a', null, 0);
+      ctx.globalAlpha = 1;
+    }
+    roundRect(ctx, 1174, 306, 112, 34, 5);
+    paint(ctx, 'rgba(30, 19, 21, 0.94)', GOLD, 2.2);
+    drawText(ctx, 'ЛЕС', 1230, 323, 18, GOLD_BRIGHT);
+  }
+
+  function drawCastleLeft(t) {
+    const wall = ctx.createLinearGradient(0, 150, 0, 620);
+    wall.addColorStop(0, '#413a52');
+    wall.addColorStop(0.55, '#2e283c');
+    wall.addColorStop(1, '#1b1727');
+    ctx.fillStyle = wall;
+    ctx.fillRect(0, 150, 348, 470);
+    // кладка
+    ctx.strokeStyle = 'rgba(12, 9, 18, 0.4)';
+    ctx.lineWidth = 1.6;
+    for (let row = 0; row < 13; row++) {
+      const y = 150 + row * 37;
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(348, y);
+      ctx.stroke();
+      for (let c = 0; c < 7; c++) {
+        const x = c * 58 + (row % 2) * 29;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x, y + 37);
+        ctx.stroke();
+      }
+    }
+    // окно
+    ctx.beginPath();
+    ctx.moveTo(112, 402);
+    ctx.lineTo(112, 300);
+    ctx.arc(163, 300, 51, Math.PI, TAU);
+    ctx.lineTo(214, 402);
+    ctx.closePath();
+    paint(ctx, '#15101f', '#8a80a8', 4);
+    const glow = ctx.createRadialGradient(163, 318, 4, 163, 318, 70);
+    glow.addColorStop(0, 'rgba(190, 150, 255, 0.45)');
+    glow.addColorStop(1, 'rgba(190, 150, 255, 0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(163, 318, 70, 0, TAU);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(10, 8, 16, 0.8)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(163, 250);
+    ctx.lineTo(163, 402);
+    ctx.moveTo(112, 330);
+    ctx.lineTo(214, 330);
+    ctx.stroke();
+    // знамёна
+    for (const side of [-1, 1]) {
+      const x = side < 0 ? 58 : 292;
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(x, 210);
+      ctx.lineTo(x, 420);
+      ctx.stroke();
+      ctx.fillStyle = side < 0 ? '#6e2f4f' : '#3f4a78';
+      ctx.beginPath();
+      ctx.moveTo(x - 24, 220);
+      ctx.lineTo(x + 24, 220);
+      ctx.lineTo(x + 24, 332);
+      ctx.lineTo(x, 352);
+      ctx.lineTo(x - 24, 332);
+      ctx.closePath();
+      paint(ctx, side < 0 ? '#6e2f4f' : '#3f4a78', INK, 2.6);
+      starPath(ctx, x, 274, 5, 16, 7, -Math.PI / 2);
+      paint(ctx, GOLD_BRIGHT, INK, 1.4);
+    }
+    // факелы
+    for (const x of [86, 262]) {
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(x, 392);
+      ctx.lineTo(x, 424);
+      ctx.stroke();
+      ctx.fillStyle = '#5a3c28';
+      ctx.fillRect(x - 8, 420, 16, 8);
+      const flick = Math.sin(t * 11 + x) * 5;
+      const flame = ctx.createRadialGradient(x, 404, 2, x, 404, 28);
+      flame.addColorStop(0, 'rgba(255, 240, 170, 0.9)');
+      flame.addColorStop(0.45, 'rgba(255, 170, 70, 0.55)');
+      flame.addColorStop(1, 'rgba(255, 120, 40, 0)');
+      ctx.fillStyle = flame;
+      ctx.beginPath();
+      ctx.ellipse(x, 404, 18 + flick, 30, 0, 0, TAU);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(x, 372 - flick);
+      ctx.quadraticCurveTo(x + 12, 398, x, 414);
+      ctx.quadraticCurveTo(x - 12, 398, x, 372 - flick);
+      paint(ctx, '#ffd36e', null, 0);
+    }
+    // ворота
+    ctx.beginPath();
+    ctx.moveTo(92, 620);
+    ctx.lineTo(92, 512);
+    ctx.arc(174, 512, 82, Math.PI, TAU);
+    ctx.lineTo(256, 620);
+    ctx.closePath();
+    paint(ctx, '#100c18', '#7a6a92', 4);
+    ctx.strokeStyle = '#4b3f60';
+    ctx.lineWidth = 4;
+    for (let i = 0; i < 7; i++) {
+      const x = 106 + i * 22;
+      ctx.beginPath();
+      ctx.moveTo(x, 620);
+      ctx.lineTo(x, 492);
+      ctx.stroke();
+    }
+    ctx.beginPath();
+    ctx.moveTo(98, 540);
+    ctx.lineTo(250, 540);
+    ctx.moveTo(98, 590);
+    ctx.lineTo(250, 590);
+    ctx.stroke();
+    roundRect(ctx, 126, 456, 96, 30, 4);
+    paint(ctx, 'rgba(30, 19, 21, 0.94)', GOLD, 2.2);
+    drawText(ctx, 'ЗАМОК', 174, 471, 16, GOLD_BRIGHT);
+    // лунный луч
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const beam = ctx.createLinearGradient(0, 150, 0, 420);
+    beam.addColorStop(0, 'rgba(170, 160, 255, 0.12)');
+    beam.addColorStop(1, 'rgba(170, 160, 255, 0)');
+    ctx.fillStyle = beam;
+    ctx.beginPath();
+    ctx.moveTo(250, 150);
+    ctx.lineTo(348, 150);
+    ctx.lineTo(210, 420);
+    ctx.lineTo(150, 420);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawCastleGate(t) {
+    ctx.beginPath();
+    ctx.moveTo(1182, 620);
+    ctx.lineTo(1182, 404);
+    ctx.arc(1230, 404, 48, Math.PI, TAU);
+    ctx.lineTo(1278, 620);
+    ctx.closePath();
+    paint(ctx, '#0f0b17', '#8a80a8', 4);
+    // решётка
+    ctx.strokeStyle = '#6b5f82';
+    ctx.lineWidth = 3.4;
+    for (let i = 0; i < 6; i++) {
+      const x = 1190 + i * 17;
+      ctx.beginPath();
+      ctx.moveTo(x, 620);
+      ctx.lineTo(x, 380);
+      ctx.stroke();
+    }
+    for (let y = 430; y < 620; y += 42) {
+      ctx.beginPath();
+      ctx.moveTo(1186, y);
+      ctx.lineTo(1276, y);
+      ctx.stroke();
+    }
+    // свечение
+    const glow = ctx.createRadialGradient(1230, 420, 4, 1230, 420, 62);
+    glow.addColorStop(0, 'rgba(180, 140, 255, 0.32)');
+    glow.addColorStop(1, 'rgba(180, 140, 255, 0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(1230, 420, 62, 0, TAU);
+    ctx.fill();
+    roundRect(ctx, 1170, 300, 120, 34, 5);
+    paint(ctx, 'rgba(30, 19, 21, 0.96)', GOLD, 2.4);
+    drawText(ctx, 'ТЁМНЫЙ ЗАМОК', 1230, 317, 12, GOLD_BRIGHT);
+  }
+
   function drawBackground(t) {
     ensureDecor();
-    // трава под всем двором
+    const locId = (G && LOCATION_BY_ID[G.locId]) ? G.locId : 'school';
+    const scene = BATTLE_SCENES[locId] || BATTLE_SCENES.school;
+    // земля под всем двором
     const base = ctx.createLinearGradient(0, 150, 0, 720);
-    base.addColorStop(0, '#4c7a3c');
-    base.addColorStop(0.65, '#3b632f');
-    base.addColorStop(1, '#294a25');
+    base.addColorStop(0, scene.baseTop);
+    base.addColorStop(0.65, scene.baseMid);
+    base.addColorStop(1, scene.baseBottom);
     ctx.fillStyle = base;
     ctx.fillRect(0, 150, W, H - 150);
 
     // полосы рядов
     for (let r = 0; r < BOARD.rows; r++) {
-      ctx.fillStyle = r % 2 ? '#497436' : '#527f3c';
+      ctx.fillStyle = r % 2 ? scene.rowA : scene.rowB;
       ctx.fillRect(BOARD.left, BOARD.top + r * BOARD.ch, BOARD.right - BOARD.left, BOARD.ch);
       const band = ctx.createLinearGradient(0, BOARD.top + r * BOARD.ch, 0, BOARD.top + (r + 1) * BOARD.ch);
       band.addColorStop(0, 'rgba(255, 255, 220, 0.07)');
@@ -3115,8 +4601,8 @@
       ctx.fillRect(BOARD.left, BOARD.top + r * BOARD.ch, BOARD.right - BOARD.left, BOARD.ch);
     }
 
-    // едва заметная сетка грядок
-    ctx.strokeStyle = 'rgba(243, 227, 189, 0.13)';
+    // едва заметная сетка
+    ctx.strokeStyle = scene.grid;
     ctx.lineWidth = 1.4;
     for (let c = 0; c <= BOARD.cols; c++) {
       const x = BOARD.left + c * BOARD.cw;
@@ -3132,8 +4618,8 @@
       ctx.lineTo(BOARD.right, y);
       ctx.stroke();
     }
-    // меловые уголки
-    ctx.strokeStyle = 'rgba(255, 248, 225, 0.2)';
+    // уголки
+    ctx.strokeStyle = scene.corner;
     ctx.lineWidth = 2;
     for (let r = 0; r < BOARD.rows; r++) {
       for (let c = 0; c < BOARD.cols; c++) {
@@ -3148,69 +4634,72 @@
       }
     }
 
-    // травинки, ромашки и листья
-    for (const d of yardDecor) {
-      if (d.kind === 0) {
-        ctx.strokeStyle = 'rgba(28, 48, 20, 0.55)';
-        ctx.lineWidth = 1.3;
-        for (let i = 0; i < 3; i++) {
+    // мелкий декор под ногами
+    if (locId === 'school') {
+      for (const d of yardDecor) {
+        if (d.kind === 0) {
+          ctx.strokeStyle = 'rgba(28, 48, 20, 0.55)';
+          ctx.lineWidth = 1.3;
+          for (let i = 0; i < 3; i++) {
+            ctx.beginPath();
+            ctx.moveTo(d.x + i * 2, d.y);
+            ctx.lineTo(d.x - 3 + i * 3, d.y - 5 * d.size);
+            ctx.stroke();
+          }
+        } else if (d.kind === 1) {
+          const wob = Math.sin(t * 1.2 + d.phase) * 0.12;
+          for (let i = 0; i < 5; i++) {
+            const a = wob + (i * TAU) / 5;
+            ellipsePath(ctx, d.x + Math.cos(a) * 4 * d.size, d.y + Math.sin(a) * 4 * d.size, 3 * d.size, 2 * d.size);
+            paint(ctx, 'rgba(250, 244, 218, 0.8)', null, 0);
+          }
+          circle(ctx, d.x, d.y, 2 * d.size, GOLD_BRIGHT, null, 0);
+        } else if (d.kind === 2) {
+          ctx.fillStyle = 'rgba(190, 130, 60, 0.5)';
+          ellipsePath(ctx, d.x, d.y, 4 * d.size, 1.8 * d.size, -0.4);
+          ctx.fill();
+        } else if (d.kind === 3) {
+          ctx.fillStyle = 'rgba(245, 238, 210, 0.14)';
+          ctx.fillRect(d.x, d.y, 12 * d.size, 2);
+        } else {
+          ctx.strokeStyle = 'rgba(245, 238, 210, 0.2)';
+          ctx.lineWidth = 1.4;
           ctx.beginPath();
-          ctx.moveTo(d.x + i * 2, d.y);
-          ctx.lineTo(d.x - 3 + i * 3, d.y - 5 * d.size);
+          ctx.arc(d.x, d.y, 5 * d.size, 0.3, 2.4);
           ctx.stroke();
         }
-      } else if (d.kind === 1) {
-        const wob = Math.sin(t * 1.2 + d.phase) * 0.12;
-        for (let i = 0; i < 5; i++) {
-          const a = wob + (i * TAU) / 5;
-          ellipsePath(ctx, d.x + Math.cos(a) * 4 * d.size, d.y + Math.sin(a) * 4 * d.size, 3 * d.size, 2 * d.size);
-          paint(ctx, 'rgba(250, 244, 218, 0.8)', null, 0);
-        }
-        circle(ctx, d.x, d.y, 2 * d.size, GOLD_BRIGHT, null, 0);
-      } else if (d.kind === 2) {
-        ctx.fillStyle = 'rgba(190, 130, 60, 0.5)';
-        ellipsePath(ctx, d.x, d.y, 4 * d.size, 1.8 * d.size, -0.4);
-        ctx.fill();
-      } else if (d.kind === 3) {
-        ctx.fillStyle = 'rgba(245, 238, 210, 0.14)';
-        ctx.fillRect(d.x, d.y, 12 * d.size, 2);
-      } else {
-        ctx.strokeStyle = 'rgba(245, 238, 210, 0.2)';
-        ctx.lineWidth = 1.4;
-        ctx.beginPath();
-        ctx.arc(d.x, d.y, 5 * d.size, 0.3, 2.4);
-        ctx.stroke();
       }
+    } else {
+      drawSceneDecor(t, locId);
     }
 
-    // клумбы по краям
+    // клумбы / огни по краям
     for (const side of [-1, 1]) {
       const x = side < 0 ? BOARD.left + 8 : BOARD.right - 8;
       for (let i = 0; i < 14; i++) {
         const y = BOARD.top + 20 + i * 32;
-        circle(ctx, x + side * 4, y, 3.2, i % 2 ? '#e8d36a' : '#e88a9a', INK, 1);
+        circle(ctx, x + side * 4, y, 3.2, i % 2 ? scene.edgeA : scene.edgeB, INK, 1);
       }
     }
 
-    drawSchool(t);
-    drawGate();
-
-    // нижняя полоса с землёй
-    const soil = ctx.createLinearGradient(0, 628, 0, 720);
-    soil.addColorStop(0, '#4a3a24');
-    soil.addColorStop(1, '#2a2116');
-    ctx.fillStyle = soil;
-    ctx.fillRect(0, 636, W, 84);
-    ctx.fillStyle = 'rgba(255, 236, 198, 0.1)';
-    ctx.fillRect(0, 636, W, 3);
-    for (let i = 0; i < 34; i++) {
-      const x = (i * 97 + 30) % W;
-      const y = 654 + (i % 4) * 14;
-      ctx.fillStyle = 'rgba(230, 210, 170, 0.14)';
-      ctx.beginPath();
-      ctx.ellipse(x, y, 5, 2, 0.2, 0, TAU);
-      ctx.fill();
+    if (locId === 'school') {
+      drawSchool(t);
+      drawGate();
+    } else if (locId === 'circus') {
+      drawCircusTent(t);
+      drawCircusGate(t);
+    } else if (locId === 'skate') {
+      drawSkateLeft(t);
+      drawSkateGate(t);
+    } else if (locId === 'forest') {
+      drawForestLeft(t);
+      drawForestGate(t);
+    } else {
+      drawCastleLeft(t);
+      drawCastleGate(t);
     }
+
+    drawSceneSoil(scene, locId);
   }
 
   // ---------- отрисовка юнитов ----------
@@ -3234,7 +4723,8 @@
       ctx.rotate(p.deadT * 1.6);
       ctx.translate(-p.x, -y);
     }
-    drawCharacter(p.id, ctx, p.t, {
+    if(p.id==='mine') drawMineArt(ctx,p.x,y,p.armed,p.armT,p.t,s,alpha);
+    else drawCharacter(p.id, ctx, p.t, {
       x: p.x,
       y: y + bob,
       scale: s,
@@ -3366,18 +4856,37 @@
       ctx.rotate(-k * 1.35);
       ctx.globalAlpha = 1 - k * 0.85;
     }
+    // Шут крутится вокруг своей оси: силуэт сжимается по X,
+    // как будто зомби вращается на месте.
+    if (z.spin > 0) {
+      const k = Math.cos((1.5 - z.spin) * 16);
+      ctx.scale(k >= 0 ? Math.max(0.18, k) : Math.min(-0.18, k), 1);
+    }
     const air = z.flying ? 28 + Math.sin(G.time * 7 + z.t) * 5 : 0;
+    const animalArt = z.art === 'crow' || z.art === 'snake' || z.art === 'boar' || z.art === 'wolf' || z.art === 'bear';
     drawCharacter(z.art || z.kind, ctx, G.time + z.t, {
       x: 0,
       y: -air,
       scale: s,
-      face: -1,
+      face: animalArt ? 1 : -1,
       zombie: true,
       walk: z.walk,
       variant: z.variant,
+      turbo: z.turbo,
       alpha: 1,
     });
     ctx.restore();
+
+    if (z.spin > 0) {
+      ctx.save();
+      ctx.globalAlpha = 0.6;
+      ctx.strokeStyle = '#ffd166';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.ellipse(z.x, y - 42 * s, 42 * s, 15 * s, 0, 0, TAU);
+      ctx.stroke();
+      ctx.restore();
+    }
 
     if (z.hitFlash > 0) {
       ctx.save();
@@ -3450,7 +4959,24 @@
 
   function drawShots() {
     for (const s of G.shots) {
-      if (s.kind === 'phone') {
+      if (s.kind === 'reflected') {
+        ctx.save();
+        ctx.globalAlpha = 0.25;
+        ctx.strokeStyle = '#ffd166';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(s.x + 14, s.y);
+        ctx.lineTo(s.x + 46, s.y + 2);
+        ctx.stroke();
+        ctx.restore();
+        ctx.save();
+        ctx.translate(s.x, s.y);
+        ctx.rotate(s.rot);
+        circle(ctx, 0, 0, 9, '#c93636', INK, 2.4);
+        ctx.fillStyle = '#f4ead0';
+        ctx.fillRect(-9, -2, 18, 4);
+        ctx.restore();
+      } else if (s.kind === 'phone') {
         ctx.save();
         ctx.translate(s.x, s.y);
         ctx.rotate(s.rot);
@@ -3594,13 +5120,18 @@
         ctx.strokeStyle = '#ffb08e';
         ctx.lineWidth = 4;
         for (let i = 0; i < 5; i++) {
-          const dx = (i - 2) * 42;
+          const dx = (i - 2) * (e.wide ? 72 : 42);
           ctx.beginPath();
           ctx.moveTo(e.x + dx * 0.4, gy);
           ctx.lineTo(e.x + dx, gy - 14 - (i % 2) * 8);
           ctx.stroke();
         }
         ctx.restore();
+      } else if (e.kind === 'hair') {
+        ctx.save(); ctx.globalAlpha=k; ctx.strokeStyle='#b88b61'; ctx.lineWidth=7; ctx.lineCap='round';
+        for(let i=-2;i<=2;i++){ctx.beginPath();ctx.moveTo(e.x+i*8,e.y-18);ctx.quadraticCurveTo(e.x+i*26,e.y-42,e.x+i*42,e.y+8);ctx.stroke();} ctx.restore();
+      } else if (e.kind === 'mineblast') {
+        ctx.save();ctx.globalAlpha=k;ctx.fillStyle='rgba(255,170,70,0.28)';ctx.beginPath();ctx.arc(e.x,e.y,100*(1-k)+18,0,TAU);ctx.fill();ctx.restore();
       } else if (e.kind === 'belly') {
         const gy = laneY(e.row) + 18;
         const spread = 20 + (1 - k) * 70;
@@ -3659,21 +5190,21 @@
       const y = d.y + bob;
       ctx.save();
       ctx.globalAlpha = blink;
-      const glow = ctx.createRadialGradient(d.x, y, 2, d.x, y, 30);
+      const glow = ctx.createRadialGradient(d.x, y, 2, d.x, y, 40);
       glow.addColorStop(0, 'rgba(255, 236, 150, 0.72)');
       glow.addColorStop(0.45, 'rgba(255, 210, 110, 0.22)');
       glow.addColorStop(1, 'rgba(255, 210, 110, 0)');
       ctx.fillStyle = glow;
       ctx.beginPath();
-      ctx.arc(d.x, y, 30, 0, TAU);
+      ctx.arc(d.x, y, 40, 0, TAU);
       ctx.fill();
-      starPath(ctx, d.x, y, 5, 13, 5.6, -Math.PI / 2 + G.time * 0.9 + d.phase);
-      paint(ctx, GOLD_BRIGHT, INK, 2.4);
+      starPath(ctx, d.x, y, 5, 18, 7.8, -Math.PI / 2 + G.time * 0.9 + d.phase);
+      paint(ctx, GOLD_BRIGHT, INK, 2.8);
       if (d.landed) {
         ctx.globalAlpha = 0.22 * blink;
         ctx.fillStyle = '#14200f';
         ctx.beginPath();
-        ctx.ellipse(d.x, d.targetY + 14, 10, 3, 0, 0, TAU);
+        ctx.ellipse(d.x, d.targetY + 18, 14, 4, 0, 0, TAU);
         ctx.fill();
       }
       ctx.restore();
@@ -3702,8 +5233,10 @@
     g.restore();
   }
 
-  function drawCard(i) {
-    const def = PLANTS[i];
+  function drawCard(plantIndex, slotIndex) {
+    const def = PLANTS[plantIndex];
+    if (!def) return;
+    const i = slotIndex === undefined ? plantIndex : slotIndex;
     const x = CARD.x + i * (CARD.w + CARD.gap);
     const y = CARD.y;
     const unlocked = plantUnlocked(def);
@@ -3738,9 +5271,9 @@
     drawLabel(ctx, def.name, x + CARD.w / 2, y + 70, def.name.length > 7 ? 8 : 9, unlocked ? (selected ? GOLD_BRIGHT : CREAM) : 'rgba(243, 227, 189, 0.55)');
     drawLabel(ctx, unlocked ? def.role : (def.unlock ? (def.unlock.short || def.unlock.hint) : 'ЗАКРЫТО'), x + CARD.w / 2, y + 80, unlocked ? 7 : 6, 'rgba(243, 227, 189, 0.6)');
     if (unlocked) {
-      starPath(ctx, x + 20, y + 94, 5, 8, 3.2, -Math.PI / 2);
+      starPath(ctx, x + 13, y + 94, 5, 7, 2.8, -Math.PI / 2);
       paint(ctx, afford ? GOLD_BRIGHT : '#8d6a52', INK, 1.2);
-      drawText(ctx, String(def.cost), x + 34, y + 95, 14, afford ? GOLD_BRIGHT : '#c28f7e', 'left');
+      drawText(ctx, String(def.cost), x + 24, y + 95, 12, afford ? GOLD_BRIGHT : '#c28f7e', 'left');
     } else {
       drawLabel(ctx, 'НЕТ', x + CARD.w / 2, y + 96, 7, 'rgba(243, 227, 189, 0.35)');
     }
@@ -3811,7 +5344,8 @@
     ctx.fillStyle = 'rgba(255, 236, 196, 0.18)';
     ctx.fillRect(0, 144, W, 1);
 
-    for (let i = 0; i < PLANTS.length; i++) drawCard(i);
+    const deck = G.deckIds && G.deckIds.length ? G.deckIds : PLANTS.filter(plantUnlocked).slice(0, DEFAULT_DECK_SIZE).map(p => p.id);
+    deck.forEach((id, i) => drawCard(PLANTS.findIndex(p => p.id === id), i));
     drawShovelButton();
 
     // волна
@@ -3906,6 +5440,16 @@
         }
       }
     }
+
+    // Переключатель обычной / двойной скорости.
+    roundRect(ctx, SPEED_BTN.x, SPEED_BTN.y, SPEED_BTN.w, SPEED_BTN.h, 5);
+    paint(
+      ctx,
+      G.speedMultiplier === 2 ? 'rgba(60, 110, 102, 0.96)' : 'rgba(24, 14, 16, 0.92)',
+      'rgba(211, 160, 74, 0.72)',
+      1.4
+    );
+    drawLabel(ctx, G.speedMultiplier === 2 ? 'X2  ВКЛ' : 'X2', SPEED_BTN.x + SPEED_BTN.w / 2, SPEED_BTN.y + 15, 10, CREAM);
   }
 
   function drawBossBar() {
@@ -4028,7 +5572,7 @@
   function drawHints() {
     drawLabel(
       ctx,
-      '1–7 — КАРТЫ   ·   КЛИК — ПОСАДИТЬ   ·   S — ЛОПАТА   ·   ПРОБЕЛ — ПАУЗА   ·   M — ЗВУК',
+      '1–9 / 0 — КАРТЫ   ·   КЛИК — ПОСАДИТЬ   ·   S — ЛОПАТА   ·   ПРОБЕЛ — ПАУЗА   ·   M — ЗВУК',
       W / 2,
       700,
       8,
@@ -4130,6 +5674,18 @@
       MAP.targetNode = null;
     } else {
       MAP.moving = false;
+    }
+    // Некоторые локации (например, замок) стоят выше зоны ходьбы.
+    // Поэтому к ним можно подойти снизу и войти, как только герой
+    // оказался достаточно близко, даже если точка клика недостижима.
+    if (MAP.targetNode) {
+      const targetLoc = LOCATION_BY_ID[MAP.targetNode];
+      if (targetLoc && Math.hypot(MAP.hero.x - targetLoc.x, MAP.hero.y - (targetLoc.y + 46)) < 112) {
+        MAP.target = null;
+        MAP.targetNode = null;
+        openLevelSelect(targetLoc.id);
+        return;
+      }
     }
     if (MAP.target) {
       const tx = MAP.target.x;
@@ -4351,14 +5907,15 @@
     if (loc.id === 'school') drawSchoolLandmark(loc, t);
     else if (loc.id === 'circus') drawCircusLandmark(loc, t);
     else if (loc.id === 'skate') drawSkateLandmark(loc, t);
-    else drawForestLandmark(loc, t);
+    else if (loc.id === 'forest') drawForestLandmark(loc, t);
+    else drawCastleLandmark(loc, t);
     ctx.restore();
     // табличка
     const labelW = 150;
     roundRect(ctx, -labelW / 2, 22, labelW, 38, 5);
     paint(ctx, 'rgba(30, 19, 21, 0.92)', hovered ? GOLD_BRIGHT : 'rgba(211, 160, 74, 0.65)', hovered ? 2.2 : 1.3);
-    drawText(ctx, loc.name, 0, 36, 14, locked ? 'rgba(243, 227, 189, 0.5)' : CREAM, 'center');
-    drawLabel(ctx, locked ? 'ЗАКРЫТО' : best + ' / ' + loc.levels, 0, 50, 7, locked ? 'rgba(243, 227, 189, 0.45)' : 'rgba(243, 227, 189, 0.62)');
+    drawText(ctx, loc.name, 0, 36, 14, locked ? 'rgba(243, 227, 189, 0.68)' : CREAM, 'center');
+    drawLabel(ctx, locked ? 'ЗАКРЫТО' : best + ' / ' + loc.levels, 0, 50, 7, locked ? 'rgba(232, 165, 142, 0.78)' : 'rgba(243, 227, 189, 0.62)');
     // прогресс-звёздочки
     if (!locked) {
       const pipStart = -((Math.min(loc.levels, 10) - 1) * 9) / 2;
@@ -4596,6 +6153,106 @@
     drawLabel(ctx, 'ЛЕС ЕГОРА', 0, -104, 6, 'rgba(255, 248, 230, 0.6)');
   }
 
+  function drawCastleLandmark(loc, t) {
+    ctx.fillStyle = 'rgba(20, 16, 28, 0.35)';
+    ellipsePath(ctx, 0, -2, 84, 14);
+    ctx.fill();
+    // боковые башни
+    for (const side of [-1, 1]) {
+      const x = side * 56;
+      roundRect(ctx, x - 19, -116, 38, 112, 4);
+      paint(ctx, '#3c374b', INK, 3);
+      // зубцы
+      for (let i = 0; i < 3; i++) {
+        ctx.fillStyle = '#4a4458';
+        ctx.fillRect(x - 19 + i * 14, -128, 10, 14);
+        ctx.strokeStyle = INK;
+        ctx.lineWidth = 2;
+        ctx.strokeRect(x - 19 + i * 14, -128, 10, 14);
+      }
+      // остроконечная крыша
+      ctx.beginPath();
+      ctx.moveTo(x - 24, -128);
+      ctx.lineTo(x, -154);
+      ctx.lineTo(x + 24, -128);
+      ctx.closePath();
+      paint(ctx, '#5a3556', INK, 3);
+      // окно
+      ctx.beginPath();
+      ctx.moveTo(x - 7, -74);
+      ctx.lineTo(x - 7, -58);
+      ctx.arc(x, -58, 7, Math.PI, TAU);
+      ctx.lineTo(x + 7, -74);
+      ctx.closePath();
+      paint(ctx, 'rgba(190, 150, 255, 0.75)', INK, 1.8);
+      circle(ctx, x, -66, 6, 'rgba(150, 100, 255, 0.25)', null, 0);
+    }
+    // стена
+    roundRect(ctx, -46, -92, 92, 84, 4);
+    paint(ctx, '#464054', INK, 3.2);
+    for (let i = 0; i < 5; i++) {
+      ctx.fillStyle = '#504a60';
+      ctx.fillRect(-46 + i * 19, -104, 13, 14);
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(-46 + i * 19, -104, 13, 14);
+    }
+    // кладка
+    ctx.strokeStyle = 'rgba(20, 16, 28, 0.38)';
+    ctx.lineWidth = 1.4;
+    for (let row = 0; row < 3; row++) {
+      const y = -84 + row * 22;
+      ctx.beginPath();
+      ctx.moveTo(-46, y);
+      ctx.lineTo(46, y);
+      ctx.stroke();
+      for (let c = 0; c < 4; c++) {
+        const x = -34 + c * 23 + (row % 2) * 11;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x, y + 22);
+        ctx.stroke();
+      }
+    }
+    // ворота
+    ctx.beginPath();
+    ctx.moveTo(-18, -8);
+    ctx.lineTo(-18, -44);
+    ctx.arc(0, -44, 18, Math.PI, TAU);
+    ctx.lineTo(18, -8);
+    ctx.closePath();
+    paint(ctx, '#17121f', INK, 2.6);
+    ctx.strokeStyle = '#71688a';
+    ctx.lineWidth = 2.2;
+    for (let i = -12; i <= 12; i += 8) {
+      ctx.beginPath();
+      ctx.moveTo(i, -8);
+      ctx.lineTo(i, -54);
+      ctx.stroke();
+    }
+    ctx.beginPath();
+    ctx.moveTo(-16, -32);
+    ctx.lineTo(16, -32);
+    ctx.stroke();
+    // флаг
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.moveTo(0, -154);
+    ctx.lineTo(0, -184);
+    ctx.stroke();
+    ctx.fillStyle = '#7a3a5c';
+    ctx.beginPath();
+    ctx.moveTo(0, -184);
+    ctx.lineTo(24 + Math.sin(t * 3) * 3, -176);
+    ctx.lineTo(0, -168);
+    ctx.closePath();
+    paint(ctx, '#7a3a5c', INK, 1.8);
+    starPath(ctx, 7, -176, 5, 5, 2.2, -Math.PI / 2);
+    paint(ctx, GOLD_BRIGHT, INK, 1);
+    drawLabel(ctx, 'ЗАМОК МАТВЕЯ', 0, -132, 6, 'rgba(230, 220, 255, 0.62)');
+  }
+
   function drawMapHero(t) {
     const x = MAP.hero.x;
     const y = MAP.hero.y;
@@ -4609,7 +6266,7 @@
     drawCharacter('letunov', ctx, t, {
       x: x,
       y: y + bob,
-      scale: 0.52,
+      scale: 0.6,
       face: MAP.facing,
       zombie: false,
     });
@@ -4623,13 +6280,13 @@
     if (!MAP.near) return;
     const loc = MAP.near;
     const locked = !locationUnlocked(loc.id);
-    const x = MAP.hero.x;
-    const y = MAP.hero.y - 118;
+    const x = W / 2;
+    const y = 606;
     const text = locked ? 'ЗАКРЫТО · ПРОЙДИ ПРЕДЫДУЩУЮ ЛОКАЦИЮ' : 'E / КЛИК — ВОЙТИ · ' + loc.name;
-    const w = locked ? 258 : Math.max(170, loc.name.length * 9 + 80);
-    roundRect(ctx, x - w / 2, y, w, 26, 5);
-    paint(ctx, 'rgba(30, 19, 21, 0.9)', locked ? 'rgba(200, 120, 95, 0.7)' : GOLD_BRIGHT, 1.4);
-    drawLabel(ctx, text, x, y + 13, 7.5, locked ? '#e8a58e' : CREAM);
+    const w = locked ? 280 : Math.max(190, loc.name.length * 9 + 100);
+    roundRect(ctx, x - w / 2, y, w, 30, 5);
+    paint(ctx, 'rgba(30, 19, 21, 0.92)', locked ? 'rgba(200, 120, 95, 0.7)' : GOLD_BRIGHT, 1.6);
+    drawLabel(ctx, text, x, y + 15, 8, locked ? '#e8a58e' : CREAM);
   }
 
   function drawMapToast() {
@@ -4841,7 +6498,7 @@
 
     let pointer = false;
     if (G.started && !G.paused && !G.over) {
-      if (inRect(p, PAUSE_BTN) || inRect(p, MUTE_BTN) || inRect(p, SHOVEL)) pointer = true;
+      if (inRect(p, PAUSE_BTN) || inRect(p, MUTE_BTN) || inRect(p, SPEED_BTN) || inRect(p, SHOVEL)) pointer = true;
       if (!pointer) {
         for (let i = 0; i < PLANTS.length; i++) {
           if (inRect(p, cardRect(i))) {
@@ -4932,10 +6589,16 @@
       toggleMute();
       return;
     }
+    if (inRect(p, SPEED_BTN)) {
+      G.speedMultiplier = G.speedMultiplier === 2 ? 1 : 2;
+      AudioFX.play('click');
+      return;
+    }
 
-    for (let i = 0; i < PLANTS.length; i++) {
+    const activeDeck = activeDeckIds();
+    for (let i = 0; i < activeDeck.length; i++) {
       if (inRect(p, cardRect(i))) {
-        selectCard(i);
+        selectDeckSlot(i);
         return;
       }
     }
@@ -5037,8 +6700,9 @@
     }
     if (e.code.indexOf('Digit') === 0) {
       const n = parseInt(e.code.slice(5), 10);
-      if (n >= 1 && n <= PLANTS.length && G.started && !G.paused && !G.over) {
-        selectCard(n - 1);
+      if (G.started && !G.paused && !G.over) {
+        if (n >= 1 && n <= 9) selectDeckSlot(n - 1);
+        else if (e.code === 'Digit0') selectDeckSlot(9);
       }
     }
   }
@@ -5054,6 +6718,7 @@
   // ---------- запуск ----------
 
   startButton.addEventListener('click', startCampaign);
+  if (rosterStartButton) rosterStartButton.addEventListener('click', confirmRoster);
   resumeButton.addEventListener('click', () => togglePause(false));
   restartButton.addEventListener('click', restartGame);
   retryButton.addEventListener('click', restartGame);
@@ -5100,7 +6765,7 @@
           updateParticles(dt);
           updateEffects(dt);
         } else {
-          update(dt);
+          update(dt * (G.speedMultiplier || 1));
         }
       }
       render();

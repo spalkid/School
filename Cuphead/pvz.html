@@ -512,6 +512,16 @@
       color: #6d2a22;
       background: rgba(255, 249, 233, 0.45);
     }
+
+    .roster-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin:14px 0; }
+    .roster-choice { min-height:58px; padding:8px; border:2px solid rgba(84,45,28,.45); border-radius:4px; color:#43261f; background:rgba(255,249,233,.5); cursor:pointer; display:grid; gap:4px; }
+    .roster-choice strong { font-family:var(--font-display); font-size:15px; }
+    .roster-choice span { font:700 9px Verdana,sans-serif; }
+    .roster-choice.is-picked { border-color:#2b625c; background:rgba(60,110,102,.22); box-shadow:inset 0 0 0 1px #2b625c; }
+    .roster-choice.is-locked { opacity:.4; cursor:not-allowed; }
+    #rosterStartButton:disabled { opacity:.45; cursor:not-allowed; }
+    @media(max-width:700px){ .roster-grid{grid-template-columns:repeat(2,minmax(0,1fr));} }
+
     @media (max-width: 700px) {
       .howto { grid-template-columns: 1fr; }
       .panel { padding: 20px 18px; }
@@ -537,7 +547,7 @@
         <div id="mapProgress" class="map-progress">Герои: Летунов и Никита<br>Школа: 0 / 10</div>
         <a class="map-back-link" href="index.html">← в городок</a>
         <button id="endlessButton" class="btn btn-secondary map-endless" type="button" hidden>∞ БЕСКОНЕЧНЫЙ РЕЖИМ</button>
-        <div class="map-hint">WASD / клик — идти · E — войти · 1–7 — карты в бою</div>
+        <div class="map-hint">WASD / клик — идти · E — войти · 1–9 / 0 — карты в бою</div>
       </div>
 
       <div id="startScreen" class="overlay">
@@ -546,19 +556,19 @@
           <h1>ОГОРОД<br>ЛЕТУНОВА</h1>
           <p class="subtitle">Звезда зомби · растения против зомби по-летуновски</p>
           <div class="rule" aria-hidden="true"><span>✦</span></div>
-          <p class="copy">Над городком упала звезда из старого циркового реквизита. Её пыль превратила жителей в зомби-двойников, и теперь они идут к школе за вечным звонком. Начни с <strong>Летунова и Никиты</strong>, открывай героев по локациям и пройди школу, цирк, скейт-парк и лес.</p>
+          <p class="copy">Над городком упала звезда из старого циркового реквизита. Её пыль превратила жителей в зомби-двойников, и теперь они идут к школе за вечным звонком. Начни с <strong>Никиты</strong>, открывай героев по локациям и пройди школу, цирк, скейт-парк и лес.</p>
           <div class="howto">
             <div><b>1 · Карта</b>Веди Летунова по городку, заходи в локации и выбирай уровни. Каждая локация добавляет новых врагов и награды.</div>
             <div><b>2 · Оборона</b>Собирай звёзды, ставь Летунова-генератора и защитников. Летунов даёт звёзды редко, но цирк ускорит его.</div>
-            <div><b>3 · Открытия</b>Школа даст Дениса и Елену, цирк — брюхо-Летунова, скейт-парк — Степу, лес — Егора и бесконечный режим.</div>
+            <div><b>3 · Открытия</b>Школа откроет Дениса, мину и Татьяну; после школьного босса появится Летунов. Цирк откроет Ксюшу после своего босса.</div>
           </div>
           <div class="cast">
-            <span>ЛЕТУНОВ</span><span>НИКИТА</span><span>+ ДЕНИС</span><span>+ ЕЛЕНА</span><span>+ СТЕПА</span><span>+ ЕГОР</span>
+            <span>НИКИТА</span><span>ЛЕТУНОВ · ПОСЛЕ БОССА</span><span>+ ДЕНИС</span><span>+ ЕЛЕНА</span><span>+ СТЕПА</span><span>+ ЕГОР</span>
           </div>
           <div class="btn-row">
             <button id="startButton" class="btn btn-primary" type="button">НАЧАТЬ ПОХОД</button>
           </div>
-          <p class="footnote">WASD / клик — идти · E — войти · 1–7 — карты · ПРОБЕЛ — пауза</p>
+          <p class="footnote">WASD / клик — идти · E — войти · 1–9 / 0 — карты · ПРОБЕЛ — пауза</p>
           <a class="back-link" href="index.html">← вернуться в городок</a>
         </section>
       </div>
@@ -576,6 +586,18 @@
             <button id="levelBackButton" class="btn btn-secondary" type="button">НА КАРТУ</button>
           </div>
           <p class="footnote">Пройденные уровни можно переигрывать · награды выдаются один раз</p>
+        </section>
+      </div>
+
+
+      <div id="rosterScreen" class="overlay hidden">
+        <section class="panel level-panel">
+          <div class="kicker">Подготовка к обороне</div>
+          <h2>СОБЕРИ ОТРЯД</h2>
+          <p class="copy">Выбери персонажей, которых можно будет использовать в бою. По умолчанию доступно 4 места; после открытия скейт-парка появится пятое.</p>
+          <div id="rosterGrid" class="roster-grid"></div>
+          <p id="rosterInfo" class="level-reward"></p>
+          <div class="btn-row"><button id="rosterStartButton" class="btn btn-primary" type="button">В БОЙ</button></div>
         </section>
       </div>
 
@@ -615,6 +637,6 @@
       </div>
     </div>
   </div>
-  <script src="pvz.js"></script>
+  <script src="pvz_updated.js"></script>
 </body>
 </html>
